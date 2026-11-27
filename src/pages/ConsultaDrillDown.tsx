@@ -1004,10 +1004,11 @@ export default function ConsultaDrillDown() {
                       <TableBody>
                         {aggsFiltrados.map((r, i) => {
                           const codigo = r.promotor
+                          const metaBaixa = Number(r.f) < 50000
                           return (
                             <TableRow
                               key={`${codigo ?? 'sem'}-${r.supervisor ?? 'sem'}-${i}`}
-                              className="border-[#E5D9C8] cursor-pointer hover:bg-[#FAF6EF]/60"
+                              className={`border-[#E5D9C8] cursor-pointer ${metaBaixa ? 'bg-red-100 text-red-900 hover:bg-red-200' : 'hover:bg-[#FAF6EF]/60'}`}
                               onClick={() =>
                                 codigo &&
                                 (nivel === 'empresa'
