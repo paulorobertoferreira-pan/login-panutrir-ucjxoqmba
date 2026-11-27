@@ -28,10 +28,10 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { BuscaPromotor, type OpcaoPromotor } from '@/components/BuscaPromotor'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { centavos } from '@/lib/redistribuicao'
+import { RedistribuicaoSaldo } from '@/components/RedistribuicaoSaldo'
 
 type Alvo = {
   promotor: string
@@ -237,15 +237,13 @@ export default function ConsultaDrillDown() {
   const [mes, setMes] = useState('2026-10')
   const [ciclos, setCiclos] = useState<string[]>([])
   const [estado, setEstado] = useState<EstadoAjuste | null>(null)
-  const [contrapartes, setContrapartes] = useState<AggRow[]>([])
-  const [alvo, setAlvo] = useState<Alvo | null>(null)
-  const [contraparte, setContraparte] = useState('')
-  const [acao, setAcao] = useState('adicionar')
-  const [valorAjuste, setValorAjuste] = useState('')
-  const [motivoAjuste, setMotivoAjuste] = useState('')
-  const [erroAjuste, setErroAjuste] = useState('')
+  const [editorAberto, setEditorAberto] = useState(false)
   const [avisoAjuste, setAvisoAjuste] = useState('')
+  const [erroAjuste, setErroAjuste] = useState('')
   const [salvando, setSalvando] = useState(false)
+  const [revisao, setRevisao] = useState(0)
+  const [atualizacao, setAtualizacao] = useState(0)
+
 
   useEffect(() => {
     if (!user || !session) return
@@ -268,27 +266,11 @@ export default function ConsultaDrillDown() {
     if (!user || !session) return
     let ativo = true
     setEstado(null)
-    setContrapartes([])
-    void consultarAjuste(mes)
-      .then(async (r) => {
-        if (ativo) setEstado(r)
-        if (!r.habilitado) return
-        const { data, error } = await supabase
-          .from('vw_meta_promotor')
-          .select('supervisor,promotor,f:meta_final')
-          .eq('referencia_ciclo', mes)
-          .gt('meta_final', 0)
-          .order('promotor')
-          .order('supervisor')
-        if (ativo && !error) setContrapartes((data ?? []) as AggRow[])
-      })
-      .catch(() => {
-        if (ativo) setEstado(null)
-      })
-    return () => {
-      ativo = false
-    }
-  }, [mes, user, session])
+    void consultarAjuste(mes).then(r => {
+      if (ativo) { setEstado(r); setRevisao(r.revisao ?? 0) }
+    }).catch(() => { if (ativo) setEstado(null) })
+    return () => { ativo = false }
+  }, [mes, user, session, atualizacao])
 
   useEffect(() => {
     if (!user || !session || !apenasNovosPdvs || mes !== MES_TAG_PDV) return
@@ -312,69 +294,31 @@ export default function ConsultaDrillDown() {
     }
   }, [user, session, mes, apenasNovosPdvs])
 
-  function abrirAjuste(a: Alvo) {
-    setValorAjuste('')
-    setMotivoAjuste('')
+  function abrirAjuste(_a?: Alvo) {
     setErroAjuste('')
     setAvisoAjuste('')
-    setContraparte('')
-    setAcao('adicionar')
-    setAlvo(a)
+    setEditorAberto(true)
   }
-  function abrirDetalhe(l: LinhaRow, porProduto: boolean) {
-    if (!l.promotor) return
-    abrirAjuste({
-      promotor: l.promotor,
-      supervisor: l.supervisor,
-      cliente: l.cliente,
-      sku: porProduto ? l.sku : undefined,
-      nome: porProduto
-        ? `${l.cliente_nome ?? l.cliente} · ${l.produto_nome ?? l.sku}`
-        : (l.cliente_nome ?? l.cliente),
-    })
+  function abrirDetalhe(_l: LinhaRow, _porProduto: boolean) {
+    abrirAjuste()
   }
-  async function salvarAjuste(e: React.FormEvent) {
-    e.preventDefault()
-    if (!alvo || !estado?.habilitado || salvando || contraparte === '') return
+  async function salvarRedistribuicao(movimentos: unknown[], motivo: string) {
     setSalvando(true)
     setErroAjuste('')
     try {
-      const valor = centavos(valorAjuste)
-      if (valor <= 0n) throw new Error('Informe um valor positivo.')
-      const outro = contrapartes[Number(contraparte)]
-      if (!outro?.promotor) throw new Error('Selecione a contraparte.')
-      if (outro.promotor === alvo.promotor && (outro.supervisor ?? null) === alvo.supervisor)
-        throw new Error('Origem e destino não podem ser o mesmo promotor.')
-      const unidade = {
-        promotor: alvo.promotor,
-        supervisor: alvo.supervisor,
-        cliente: alvo.cliente,
-        sku: alvo.sku,
-      }
-      const contraria = { promotor: outro.promotor, supervisor: outro.supervisor ?? null }
-      const r = await consultarAjuste(mes, {
-        p_origem: acao === 'adicionar' ? contraria : unidade,
-        p_destino: acao === 'adicionar' ? unidade : contraria,
-        p_valor: `${valor / 100n}.${String(valor % 100n).padStart(2, '0')}`,
-        p_motivo: motivoAjuste.trim(),
-        p_revisao: estado.revisao,
-      })
-      if (!r.habilitado) throw new Error(r.motivo ?? 'Ciclo não habilitado.')
-      setEstado(r)
-      setAlvo(null)
-      setAvisoAjuste('Transferência aplicada à meta vigente. A Meta Diretoria não mudou.')
+      const db = supabase as unknown as { rpc: (nome: string, args: Record<string, unknown>) => PromiseLike<{ data: { habilitado: boolean; revisao?: number; motivo?: string } | null; error: { message: string } | null }> }
+      const { data, error } = await db.rpc('redistribuir_meta_saldo', { p_mes: mes, p_movimentos: movimentos, p_motivo: motivo, p_revisao: revisao })
+      if (error || !data) throw new Error(error?.message ?? 'Não foi possível salvar a redistribuição.')
+      if (!data.habilitado) throw new Error(data.motivo ?? 'Ciclo não habilitado.')
+      setRevisao(data.revisao ?? revisao + 1)
+      setEditorAberto(false)
+      setAvisoAjuste('Redistribuição aplicada à meta vigente. A Meta Diretoria não mudou.')
+      setAtualizacao(v => v + 1)
       await carregar()
     } catch (erro) {
       setErroAjuste(erro instanceof Error ? erro.message : 'Não foi possível salvar.')
-      try {
-        setEstado(await consultarAjuste(mes))
-        await carregar()
-      } catch {
-        /* mantém o erro */
-      }
-    } finally {
-      setSalvando(false)
-    }
+      throw erro
+    } finally { setSalvando(false) }
   }
 
   useEffect(() => {
@@ -559,20 +503,6 @@ export default function ConsultaDrillDown() {
         })
       : aggs
 
-  // Promotores que podem ser a contraparte: o próprio promotor do alvo fica fora (origem ≠ destino)
-  const opcoesContraparte: OpcaoPromotor[] = contrapartes.flatMap((r, i) =>
-    r.promotor &&
-    (r.promotor !== alvo?.promotor || (r.supervisor ?? null) !== (alvo?.supervisor ?? null))
-      ? [
-          {
-            valor: String(i),
-            rotulo: `${nomeResp(r.promotor)} · ${nomeResp(r.supervisor)}`,
-            busca: `${nomes[r.promotor] ?? ''} ${r.promotor} ${nomes[r.supervisor ?? ''] ?? ''}`,
-          },
-        ]
-      : [],
-  )
-
   const totAgg = (rows: AggRow[]) => ({
     o: rows.reduce((s, r) => s + Number(r.o ?? 0), 0),
     g: rows.reduce((s, r) => s + Number(r.g ?? 0), 0),
@@ -581,92 +511,17 @@ export default function ConsultaDrillDown() {
 
   return (
     <div className="min-h-screen bg-[#FAF6EF] text-[#2C1E12] flex flex-col font-sans">
-      <Dialog
-        open={!!alvo}
-        onOpenChange={(aberto) => {
-          if (!aberto && !salvando) setAlvo(null)
-        }}
-      >
-        {alvo && (
-          <DialogContent>
-            <DialogTitle>Redistribuir meta — {alvo.nome ?? nomeResp(alvo.promotor)}</DialogTitle>
-            <DialogDescription>
-              Ao salvar, o valor sai da origem e entra no destino imediatamente. A Meta Diretoria
-              não muda.
-            </DialogDescription>
-            <form className="space-y-3" onSubmit={salvarAjuste}>
-              <label className="block">
-                Operação
-                <select
-                  className="block w-full rounded border p-2"
-                  value={acao}
-                  onChange={(e) => setAcao(e.target.value)}
-                  disabled={salvando}
-                >
-                  <option value="adicionar">Adicionar meta</option>
-                  <option value="retirar">Retirar meta</option>
-                </select>
-              </label>
-              <label className="block">
-                {acao === 'adicionar'
-                  ? 'Retirar de qual promotor?'
-                  : 'Transferir para qual promotor?'}
-                <BuscaPromotor
-                  id="contraparte-promotor"
-                  opcoes={opcoesContraparte}
-                  valor={contraparte}
-                  onChange={setContraparte}
-                  disabled={salvando}
-                />
-              </label>
-              <label className="block">
-                Valor (R$)
-                <Input
-                  required
-                  inputMode="decimal"
-                  value={valorAjuste}
-                  onChange={(e) => setValorAjuste(e.target.value)}
-                  disabled={salvando}
-                  placeholder="Ex.: 1000,00"
-                />
-              </label>
-              <label className="block">
-                Motivo
-                <Input
-                  required
-                  maxLength={500}
-                  value={motivoAjuste}
-                  onChange={(e) => setMotivoAjuste(e.target.value)}
-                  disabled={salvando}
-                />
-              </label>
-              {erroAjuste && (
-                <p role="alert" className="text-sm text-red-700">
-                  {erroAjuste}
-                </p>
-              )}
-              <div className="flex justify-end gap-2">
-                <button
-                  className="rounded-lg border px-3 py-2"
-                  type="button"
-                  disabled={salvando}
-                  onClick={() => setAlvo(null)}
-                >
-                  Cancelar
-                </button>
-                <button
-                  className="rounded-lg bg-[#745322] px-3 py-2 text-white disabled:opacity-50"
-                  disabled={
-                    salvando || !estado?.habilitado || contraparte === '' || !motivoAjuste.trim()
-                  }
-                >
-                  {salvando ? 'Salvando…' : 'Salvar ajuste'}
-                </button>
-              </div>
-            </form>
-          </DialogContent>
-        )}
-      </Dialog>
+      <RedistribuicaoSaldo
+        aberto={editorAberto}
+        mes={mes}
+        habilitado={!!estado?.habilitado}
+        salvando={salvando}
+        erro={erroAjuste}
+        onFechar={() => { if (!salvando) setEditorAberto(false) }}
+        onSalvar={salvarRedistribuicao}
+        supabase={supabase}
+        nomeResp={nomeResp}
+      />
       {avisoAjuste && (
         <p role="status" className="bg-green-50 p-3 text-center text-green-900">
           {avisoAjuste}
@@ -720,7 +575,7 @@ export default function ConsultaDrillDown() {
               setApenasNovosPdvs(false)
               setEstadoPdvs('carregando')
               setEstado(null)
-              setAlvo(null)
+              setEditorAberto(false)
               setNivel('empresa')
               setSup(null)
               setProm(null)
@@ -1042,10 +897,7 @@ export default function ConsultaDrillDown() {
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation()
-                                      abrirAjuste({
-                                        promotor: codigo,
-                                        supervisor: r.supervisor ?? sup ?? null,
-                                      })
+                                      abrirAjuste()
                                     }}
                                     className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs"
                                   >
