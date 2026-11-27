@@ -11,6 +11,7 @@ import {
   Search,
   X,
   Shuffle,
+  SlidersHorizontal,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
 import { supabase } from '@/lib/supabase/client'
@@ -1056,6 +1057,17 @@ export default function ConsultaDrillDown() {
                                       Produto
                                     </button>
                                   )}
+                                  <button
+                                    type="button"
+                                    className="inline-flex items-center gap-1 rounded border border-[#D99A2B]/40 bg-[#D99A2B]/10 px-2 py-1 text-xs text-[#7A5A1E] hover:bg-[#D99A2B]/20"
+                                    aria-label={`Abrir distribuição de metas para ${l.cliente_nome ?? l.cliente} · ${l.produto_nome ?? l.sku}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      abrirAjuste()
+                                    }}
+                                  >
+                                    <SlidersHorizontal className="w-3.5 h-3.5" /> Distribuir
+                                  </button>
                                 </div>
                               )}
                             </TableCell>

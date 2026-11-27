@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { centavos } from '@/lib/redistribuicao'
+import { buscarTodasParalelo, carregarCatalogo } from '@/lib/catalogo'
 
+type Catalogo = { lojas: Record<string, string>; produtos: Record<string, string> }
 type Tipo = 'supervisor' | 'promotor' | 'loja' | 'produto' | 'rede'
 type Unidade = {
   tipo: Tipo
@@ -22,6 +24,8 @@ type Linha = {
   meta_final: number
 }
 type Rede = { cliente_codigo: string; rede: string; uf: string }
+type Loja = { codigo: string; nome: string }
+type Produto = { codigo: string; nome: string }
 type Props = {
   aberto: boolean
   mes: string
@@ -37,13 +41,6 @@ type Props = {
 const vazio: Unidade = { tipo: 'supervisor', supervisor: null }
 const brl = (centavos: number | bigint) =>
   (Number(centavos) / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-const textoUnidade = (u: Unidade, nomeResp: Props['nomeResp']) => {
-  if (u.tipo === 'rede') return `Rede ${u.rede ?? ''}`
-  if (u.tipo === 'supervisor') return `Supervisor ${nomeResp(u.supervisor)}`
-  if (u.tipo === 'promotor') return `Promotor ${nomeResp(u.promotor)} · ${nomeResp(u.supervisor)}`
-  if (u.tipo === 'loja') return `Loja ${u.cliente ?? ''}`
-  return `Produto ${u.sku ?? ''}${u.cliente ? ` · loja ${u.cliente}` : ' · todas as lojas'}`
-}
 
 export function RedistribuicaoSaldo({
   aberto,
@@ -67,9 +64,13 @@ export function RedistribuicaoSaldo({
   const [promotores, setPromotores] = useState<{ supervisor: string | null; promotor: string }[]>(
     [],
   )
-  const [lojas, setLojas] = useState<string[]>([])
-  const [produtos, setProdutos] = useState<string[]>([])
+  const [lojas, setLojas] = useState<Loja[]>([])
+  const [produtos, setProdutos] = useState<Produto[]>([])
   const [carregando, setCarregando] = useState(false)
+  const [catalogo, setCatalogo] = useState<Catalogo>({ lojas: {}, produtos: {} })
+  const nomeLoja = (codigo?: string | null) => (codigo ? (catalogo.lojas[codigo] ?? codigo) : '—')
+  const nomeProduto = (codigo?: string | null) =>
+    codigo ? (catalogo.produtos[codigo] ?? codigo) : '—'
 
   useEffect(() => {
     if (!aberto) return
@@ -85,54 +86,53 @@ export function RedistribuicaoSaldo({
     if (!aberto || !habilitado) return
     let ativo = true
     setCarregando(true)
-    const buscarTodas = async (
-      tabela: string,
-      colunas: string,
-      ordem: string,
-      filtro?: (q: any) => any,
-    ) => {
-      const todos: any[] = []
-      for (let inicio = 0; ; inicio += 1000) {
-        let consulta = supabase.from(tabela).select(colunas).order(ordem)
-        if (filtro) consulta = filtro(consulta)
-        const { data, error } = await consulta.range(inicio, inicio + 999)
-        if (error) throw error
-        const linhas = data ?? []
-        todos.push(...linhas)
-        if (linhas.length < 1000) break
-      }
-      return todos
-    }
     ;(async () => {
       try {
-        const [ls, rs] = await Promise.all([
-          buscarTodas(
+        // Uma única rodada de rede por abertura: linhas vigentes e catálogo de
+        // nomes (este, cacheado por sessão) em paralelo, sem paginação manual.
+        const [ls, rs, cat] = await Promise.all([
+          buscarTodasParalelo(
+            supabase,
             'vw_meta_linha_vigente',
-            'meta_linha_id,cliente,sku,supervisor,promotor,meta_final',
-            'meta_linha_id',
+            'cliente,sku,supervisor,promotor',
+            'cliente',
             (q: any) => q.eq('referencia_ciclo', mes).gt('meta_final', 0),
           ),
-          buscarTodas('cliente_rede_fonte', 'cliente_codigo,rede,uf', 'cliente_codigo'),
+          buscarTodasParalelo(
+            supabase,
+            'cliente_rede_fonte',
+            'cliente_codigo,rede,uf',
+            'cliente_codigo',
+          ),
+          carregarCatalogo(supabase).catch(() => ({ lojas: {}, produtos: {} })),
         ])
         if (!ativo) return
         setRedes(rs as Rede[])
+        setCatalogo(cat)
+        const mapaLojas: Loja[] = []
+        for (const l of ls as Linha[])
+          if (l.cliente && !mapaLojas.some((x) => x.codigo === l.cliente))
+            mapaLojas.push({ codigo: l.cliente, nome: cat.lojas[l.cliente] ?? l.cliente })
+        mapaLojas.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+        setLojas(mapaLojas)
+        const mapaProdutos: Produto[] = []
+        for (const l of ls as Linha[])
+          if (l.sku && !mapaProdutos.some((x) => x.codigo === l.sku))
+            mapaProdutos.push({ codigo: l.sku, nome: cat.produtos[l.sku] ?? l.sku })
+        mapaProdutos.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+        setProdutos(mapaProdutos)
         setSupervisores(
           [...new Set(ls.map((l: Linha) => l.supervisor).filter(Boolean) as string[])].sort(),
         )
-        setPromotores(
-          [
-            ...new Map(
-              ls
-                .filter((l: Linha) => l.promotor)
-                .map((l: Linha) => [
-                  `${l.supervisor}|${l.promotor}`,
-                  { supervisor: l.supervisor, promotor: l.promotor! },
-                ]),
-            ).values(),
-          ].sort((a, b) => a.promotor.localeCompare(b.promotor)),
-        )
-        setLojas([...new Set(ls.map((l: Linha) => l.cliente))].sort())
-        setProdutos([...new Set(ls.map((l: Linha) => l.sku))].sort())
+        const mapaPromotores: { supervisor: string | null; promotor: string }[] = []
+        for (const l of ls as Linha[])
+          if (
+            l.promotor &&
+            !mapaPromotores.some((x) => x.supervisor === l.supervisor && x.promotor === l.promotor)
+          )
+            mapaPromotores.push({ supervisor: l.supervisor, promotor: l.promotor })
+        mapaPromotores.sort((a, b) => a.promotor.localeCompare(b.promotor))
+        setPromotores(mapaPromotores)
         setCarregando(false)
       } catch (e) {
         if (ativo) {
@@ -261,6 +261,14 @@ export function RedistribuicaoSaldo({
     }
   }
 
+  const textoUnidade = (u: Unidade) => {
+    if (u.tipo === 'rede') return `Rede ${u.rede ?? ''}`
+    if (u.tipo === 'supervisor') return `Supervisor ${nomeResp(u.supervisor)}`
+    if (u.tipo === 'promotor') return `Promotor ${nomeResp(u.promotor)} · ${nomeResp(u.supervisor)}`
+    if (u.tipo === 'loja') return `Loja ${nomeLoja(u.cliente)}`
+    return `Produto ${nomeProduto(u.sku)}${u.cliente ? ` · loja ${nomeLoja(u.cliente)}` : ' · todas as lojas'}`
+  }
+
   return (
     <Dialog
       open={aberto}
@@ -346,8 +354,8 @@ export function RedistribuicaoSaldo({
                   >
                     <option value="">Selecione</option>
                     {lojas.map((l) => (
-                      <option key={l} value={l}>
-                        {l}
+                      <option key={l.codigo} value={l.codigo}>
+                        {l.nome}
                       </option>
                     ))}
                   </select>
@@ -363,9 +371,9 @@ export function RedistribuicaoSaldo({
                       onChange={(e) => campo(e.target.value, 'sku')}
                     >
                       <option value="">Selecione</option>
-                      {produtos.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
+                      {produtos.map((p) => (
+                        <option key={p.codigo} value={p.codigo}>
+                          {p.nome}
                         </option>
                       ))}
                     </select>
@@ -379,8 +387,8 @@ export function RedistribuicaoSaldo({
                     >
                       <option value="">Todas as lojas</option>
                       {lojas.map((l) => (
-                        <option key={l} value={l}>
-                          {l}
+                        <option key={l.codigo} value={l.codigo}>
+                          {l.nome}
                         </option>
                       ))}
                     </select>
@@ -465,7 +473,7 @@ export function RedistribuicaoSaldo({
                   <li key={i} className="flex items-center justify-between gap-2">
                     <span>
                       {m.tipo === 'retirada' ? '−' : '+'} {brl(Number(centavos(m.valor)))} ·{' '}
-                      {textoUnidade(m.unidade, nomeResp)}
+                      {textoUnidade(m.unidade)}
                     </span>
                     <button
                       type="button"
