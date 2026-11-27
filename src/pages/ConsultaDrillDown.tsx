@@ -244,7 +244,6 @@ export default function ConsultaDrillDown() {
   const [revisao, setRevisao] = useState(0)
   const [atualizacao, setAtualizacao] = useState(0)
 
-
   useEffect(() => {
     if (!user || !session) return
     let ativo = true
@@ -266,10 +265,19 @@ export default function ConsultaDrillDown() {
     if (!user || !session) return
     let ativo = true
     setEstado(null)
-    void consultarAjuste(mes).then(r => {
-      if (ativo) { setEstado(r); setRevisao(r.revisao ?? 0) }
-    }).catch(() => { if (ativo) setEstado(null) })
-    return () => { ativo = false }
+    void consultarAjuste(mes)
+      .then((r) => {
+        if (ativo) {
+          setEstado(r)
+          setRevisao(r.revisao ?? 0)
+        }
+      })
+      .catch(() => {
+        if (ativo) setEstado(null)
+      })
+    return () => {
+      ativo = false
+    }
   }, [mes, user, session, atualizacao])
 
   useEffect(() => {
@@ -306,19 +314,35 @@ export default function ConsultaDrillDown() {
     setSalvando(true)
     setErroAjuste('')
     try {
-      const db = supabase as unknown as { rpc: (nome: string, args: Record<string, unknown>) => PromiseLike<{ data: { habilitado: boolean; revisao?: number; motivo?: string } | null; error: { message: string } | null }> }
-      const { data, error } = await db.rpc('redistribuir_meta_saldo', { p_mes: mes, p_movimentos: movimentos, p_motivo: motivo, p_revisao: revisao })
-      if (error || !data) throw new Error(error?.message ?? 'Não foi possível salvar a redistribuição.')
+      const db = supabase as unknown as {
+        rpc: (
+          nome: string,
+          args: Record<string, unknown>,
+        ) => PromiseLike<{
+          data: { habilitado: boolean; revisao?: number; motivo?: string } | null
+          error: { message: string } | null
+        }>
+      }
+      const { data, error } = await db.rpc('redistribuir_meta_saldo', {
+        p_mes: mes,
+        p_movimentos: movimentos,
+        p_motivo: motivo,
+        p_revisao: revisao,
+      })
+      if (error || !data)
+        throw new Error(error?.message ?? 'Não foi possível salvar a redistribuição.')
       if (!data.habilitado) throw new Error(data.motivo ?? 'Ciclo não habilitado.')
       setRevisao(data.revisao ?? revisao + 1)
       setEditorAberto(false)
       setAvisoAjuste('Redistribuição aplicada à meta vigente. A Meta Diretoria não mudou.')
-      setAtualizacao(v => v + 1)
+      setAtualizacao((v) => v + 1)
       await carregar()
     } catch (erro) {
       setErroAjuste(erro instanceof Error ? erro.message : 'Não foi possível salvar.')
       throw erro
-    } finally { setSalvando(false) }
+    } finally {
+      setSalvando(false)
+    }
   }
 
   useEffect(() => {
@@ -517,7 +541,9 @@ export default function ConsultaDrillDown() {
         habilitado={!!estado?.habilitado}
         salvando={salvando}
         erro={erroAjuste}
-        onFechar={() => { if (!salvando) setEditorAberto(false) }}
+        onFechar={() => {
+          if (!salvando) setEditorAberto(false)
+        }}
         onSalvar={salvarRedistribuicao}
         supabase={supabase}
         nomeResp={nomeResp}
