@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Input } from '@/components/ui/input'
 import { centavos } from '@/lib/redistribuicao'
 import { buscarTodasParalelo, carregarCatalogo } from '@/lib/catalogo'
+import { BuscaOpcoes, type OpcaoBusca } from '@/components/BuscaPromotor'
 
 type Catalogo = { lojas: Record<string, string>; produtos: Record<string, string> }
 type Tipo = 'supervisor' | 'promotor' | 'loja' | 'produto' | 'rede'
@@ -68,9 +69,72 @@ export function RedistribuicaoSaldo({
   const [produtos, setProdutos] = useState<Produto[]>([])
   const [carregando, setCarregando] = useState(false)
   const [catalogo, setCatalogo] = useState<Catalogo>({ lojas: {}, produtos: {} })
+  const redesDisponiveis = useMemo(
+    () =>
+      [
+        ...new Set(
+          redes
+            .map((r) => r.rede)
+            .filter((r) => r && !['CLIENTES', 'AVULSO', 'SEM REDE'].includes(r.toUpperCase())),
+        ),
+      ].sort(),
+    [redes],
+  )
   const nomeLoja = (codigo?: string | null) => (codigo ? (catalogo.lojas[codigo] ?? codigo) : '—')
   const nomeProduto = (codigo?: string | null) =>
     codigo ? (catalogo.produtos[codigo] ?? codigo) : '—'
+
+  // Opções pesquisáveis: mesmo padrão do BuscaPromotor da /consulta —
+  // filtra por nome ou código, ignorando acentos e maiúsculas.
+  const supervisoresOpcoes: OpcaoBusca[] = useMemo(
+    () =>
+      supervisores.map((s) => ({
+        valor: s,
+        rotulo: nomeResp(s),
+        busca: `${nomeResp(s)} ${s}`,
+      })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [supervisores, catalogo],
+  )
+  const promotoresOpcoes: OpcaoBusca[] = useMemo(
+    () =>
+      promotores.map((p) => ({
+        valor: `${p.supervisor}|${p.promotor}`,
+        rotulo: `${nomeResp(p.promotor)} · ${nomeResp(p.supervisor)}`,
+        busca: `${nomeResp(p.promotor)} ${p.promotor} ${nomeResp(p.supervisor)} ${p.supervisor ?? ''}`,
+      })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [promotores, catalogo],
+  )
+  const lojasOpcoes: OpcaoBusca[] = useMemo(
+    () =>
+      lojas.map((l) => ({
+        valor: l.codigo,
+        rotulo: `${l.nome} (${l.codigo})`,
+        busca: `${l.nome} ${l.codigo}`,
+      })),
+    [lojas],
+  )
+  const produtosOpcoes: OpcaoBusca[] = useMemo(
+    () =>
+      produtos.map((p) => ({
+        valor: p.codigo,
+        rotulo: `${p.nome} (${p.codigo})`,
+        busca: `${p.nome} ${p.codigo}`,
+      })),
+    [produtos],
+  )
+  const redesOpcoes: OpcaoBusca[] = useMemo(
+    () => redesDisponiveis.map((r) => ({ valor: r, rotulo: r, busca: r })),
+    [redesDisponiveis],
+  )
+  const lojaSelecionada = lojasOpcoes.find((o) => o.valor === unidade.cliente)
+  const produtoSelecionado = produtosOpcoes.find((o) => o.valor === unidade.sku)
+  const redeSelecionada = redesOpcoes.find((o) => o.valor === unidade.rede)
+  const supervisorSelecionado = supervisoresOpcoes.find((o) => o.valor === unidade.supervisor)
+  const promotorSelecionado = promotoresOpcoes.find(
+    (o) => o.valor === `${unidade.supervisor}|${unidade.promotor}`,
+  )
 
   useEffect(() => {
     if (!aberto) return
@@ -146,17 +210,6 @@ export function RedistribuicaoSaldo({
     }
   }, [aberto, mes, habilitado, supabase])
 
-  const redesDisponiveis = useMemo(
-    () =>
-      [
-        ...new Set(
-          redes
-            .map((r) => r.rede)
-            .filter((r) => r && !['CLIENTES', 'AVULSO', 'SEM REDE'].includes(r.toUpperCase())),
-        ),
-      ].sort(),
-    [redes],
-  )
   const totalRetirado = movimentos
     .filter((m) => m.tipo === 'retirada')
     .reduce((s, m) => s + centavos(m.valor), 0n)
@@ -307,109 +360,86 @@ export function RedistribuicaoSaldo({
               {tipo === 'supervisor' && (
                 <label>
                   Supervisor
-                  <select
-                    className="block w-full rounded border p-2"
-                    value={unidade.supervisor ?? ''}
-                    onChange={(e) => campo(e.target.value, 'supervisor')}
-                  >
-                    <option value="">Selecione</option>
-                    {supervisores.map((s) => (
-                      <option key={s} value={s}>
-                        {nomeResp(s)}
-                      </option>
-                    ))}
-                  </select>
+                  <BuscaOpcoes
+                    id="busca-supervisor"
+                    opcoes={supervisoresOpcoes}
+                    valor={unidade.supervisor ?? ''}
+                    onChange={(v) => campo(v, 'supervisor')}
+                    disabled={salvando}
+                    placeholder="Buscar supervisor por nome ou código"
+                    mensagemVazia="Nenhum supervisor encontrado."
+                  />
                 </label>
               )}
               {tipo === 'promotor' && (
                 <label>
                   Promotor
-                  <select
-                    className="block w-full rounded border p-2"
-                    value={unidade.promotor ? `${unidade.supervisor}|${unidade.promotor}` : ''}
-                    onChange={(e) => {
-                      const [s, p] = e.target.value.split('|')
+                  <BuscaOpcoes
+                    id="busca-promotor"
+                    opcoes={promotoresOpcoes}
+                    valor={unidade.promotor ? `${unidade.supervisor}|${unidade.promotor}` : ''}
+                    onChange={(v) => {
+                      const [s, p] = v.split('|')
                       setUnidade({ tipo: 'promotor', supervisor: s, promotor: p })
                     }}
-                  >
-                    <option value="">Selecione</option>
-                    {promotores.map((p) => (
-                      <option
-                        key={`${p.supervisor}|${p.promotor}`}
-                        value={`${p.supervisor}|${p.promotor}`}
-                      >
-                        {nomeResp(p.promotor)} · {nomeResp(p.supervisor)}
-                      </option>
-                    ))}
-                  </select>
+                    disabled={salvando}
+                  />
                 </label>
               )}
               {tipo === 'loja' && (
                 <label>
                   Loja
-                  <select
-                    className="block w-full rounded border p-2"
-                    value={unidade.cliente ?? ''}
-                    onChange={(e) => campo(e.target.value, 'cliente')}
-                  >
-                    <option value="">Selecione</option>
-                    {lojas.map((l) => (
-                      <option key={l.codigo} value={l.codigo}>
-                        {l.nome}
-                      </option>
-                    ))}
-                  </select>
+                  <BuscaOpcoes
+                    id="busca-loja"
+                    opcoes={lojasOpcoes}
+                    valor={unidade.cliente ?? ''}
+                    onChange={(v) => campo(v, 'cliente')}
+                    disabled={salvando}
+                    placeholder="Buscar loja por nome ou código"
+                    mensagemVazia="Nenhuma loja encontrada."
+                  />
                 </label>
               )}
               {tipo === 'produto' && (
                 <>
                   <label>
                     Produto
-                    <select
-                      className="block w-full rounded border p-2"
-                      value={unidade.sku ?? ''}
-                      onChange={(e) => campo(e.target.value, 'sku')}
-                    >
-                      <option value="">Selecione</option>
-                      {produtos.map((p) => (
-                        <option key={p.codigo} value={p.codigo}>
-                          {p.nome}
-                        </option>
-                      ))}
-                    </select>
+                    <BuscaOpcoes
+                      id="busca-produto"
+                      opcoes={produtosOpcoes}
+                      valor={unidade.sku ?? ''}
+                      onChange={(v) => campo(v, 'sku')}
+                      disabled={salvando}
+                      placeholder="Buscar produto por nome ou código"
+                      mensagemVazia="Nenhum produto encontrado."
+                    />
                   </label>
                   <label>
                     Loja (opcional; vazio = todas)
-                    <select
-                      className="block w-full rounded border p-2"
-                      value={unidade.cliente ?? ''}
-                      onChange={(e) => campo(e.target.value, 'cliente')}
-                    >
-                      <option value="">Todas as lojas</option>
-                      {lojas.map((l) => (
-                        <option key={l.codigo} value={l.codigo}>
-                          {l.nome}
-                        </option>
-                      ))}
-                    </select>
+                    <BuscaOpcoes
+                      id="busca-loja-produto"
+                      opcoes={lojasOpcoes}
+                      valor={unidade.cliente ?? ''}
+                      onChange={(v) => campo(v, 'cliente')}
+                      disabled={salvando}
+                      placeholder="Buscar loja por nome ou código"
+                      mensagemVazia="Nenhuma loja encontrada."
+                    />
                   </label>
                 </>
               )}
               {tipo === 'rede' && (
                 <label>
                   Rede
-                  <select
-                    className="block w-full rounded border p-2"
-                    value={unidade.rede ?? ''}
-                    onChange={(e) => campo(e.target.value, 'rede')}
-                  >
-                    <option value="">Selecione</option>
-                    {redesDisponiveis.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
-                  </select>
+                  <BuscaOpcoes
+                    id="busca-rede"
+                    opcoes={redesOpcoes}
+                    valor={unidade.rede ?? ''}
+                    onChange={(v) => campo(v, 'rede')}
+                    disabled={salvando}
+                    placeholder="Buscar rede por nome"
+                    mensagemVazia="Nenhuma rede encontrada."
+                  />
                 </label>
               )}
               <label>

@@ -1,13 +1,42 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import * as XLSX from 'xlsx'
+import { Shuffle } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useAuth } from '@/hooks/use-auth'
 import { centavos, fecharBase, mesAnterior, saldoUnidade, simular } from '@/lib/redistribuicao'
 import type { Linha, Movimento, Tipo, Unidade } from '@/lib/redistribuicao'
+import {
+  carregarPdvsNovos,
+  consultarAjuste,
+  MES_TAG_PDV,
+  salvarRedistribuicaoSaldo,
+  type EstadoAjuste,
+} from '@/lib/ajuste-meta'
+import { RedistribuicaoSaldo } from '@/components/RedistribuicaoSaldo'
+import { Switch } from '@/components/ui/switch'
+import { Label } from '@/components/ui/label'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent } from '@/components/ui/card'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 
 type Base = { mes: string; arquivo: string; clientes: Set<string> }
 type Ciclo = { mes_referencia: string; meta_diretoria: number }
+type PdvMarcado = {
+  cliente_codigo: string
+  cliente_nome: string
+  supervisor_codigo: string | null
+  promotor_codigo: string | null
+  tag_pdv: string | null
+}
+const nomeTag = (t: string | null) => (t === 'lacuna' ? 'Lacuna' : 'Novo na base')
 const campo = 'w-full rounded-lg border border-[#D6C5AC] bg-white px-3 py-2'
 const botao = 'rounded-lg bg-[#745322] text-white px-4 py-2 disabled:opacity-50'
 const brl = (v: bigint) =>
@@ -105,6 +134,83 @@ export default function RedistribuirMetas() {
   const [movimentos, setMovimentos] = useState<Movimento[]>([])
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
+  // Dialog de saldo provisório + toggle de PDVs novos (mesmo padrão da /consulta)
+  const [editorAberto, setEditorAberto] = useState(false)
+  const [estado, setEstado] = useState<EstadoAjuste | null>(null)
+  const [revisao, setRevisao] = useState(0)
+  const [salvando, setSalvando] = useState(false)
+  const [avisoAjuste, setAvisoAjuste] = useState('')
+  const [erroAjuste, setErroAjuste] = useState('')
+  const [apenasNovosPdvs, setApenasNovosPdvs] = useState(false)
+  const [pdvsMarcados, setPdvsMarcados] = useState<PdvMarcado[]>([])
+  const [estadoPdvs, setEstadoPdvs] = useState<'carregando' | 'pronto' | 'erro'>('carregando')
+  const [nomesResp, setNomesResp] = useState<Record<string, string>>({})
+
+  const nomeResp = (codigo: string | null | undefined) =>
+    codigo
+      ? nomesResp[codigo]
+        ? `${nomesResp[codigo]} (${codigo})`
+        : `Responsável ${codigo}`
+      : '—'
+
+  useEffect(() => {
+    if (!user) return
+    let ativo = true
+    void supabase
+      .from('catalog_responsaveis')
+      .select('responsavel_codigo,responsavel_rotulo')
+      .then(({ data }) => {
+        if (!ativo || !data) return
+        const m: Record<string, string> = {}
+        for (const r of data as Array<{ responsavel_codigo: string; responsavel_rotulo: string }>)
+          m[r.responsavel_codigo] = r.responsavel_rotulo
+        setNomesResp(m)
+      })
+    return () => {
+      ativo = false
+    }
+  }, [user])
+
+  useEffect(() => {
+    if (!user || !mes) return
+    let ativo = true
+    setEstado(null)
+    setAvisoAjuste('')
+    void consultarAjuste(supabase, mes)
+      .then((r) => {
+        if (!ativo) return
+        setEstado(r)
+        setRevisao(r.revisao ?? 0)
+      })
+      .catch(() => {
+        if (ativo) setEstado(null)
+      })
+    return () => {
+      ativo = false
+    }
+  }, [user, mes])
+
+  useEffect(() => {
+    if (!user || mes !== MES_TAG_PDV) {
+      setPdvsMarcados([])
+      setEstadoPdvs('carregando')
+      return
+    }
+    let ativo = true
+    setEstadoPdvs('carregando')
+    void carregarPdvsNovos()
+      .then((linhas) => {
+        if (!ativo) return
+        setPdvsMarcados(linhas)
+        setEstadoPdvs('pronto')
+      })
+      .catch(() => {
+        if (ativo) setEstadoPdvs('erro')
+      })
+    return () => {
+      ativo = false
+    }
+  }, [user, mes])
   useEffect(() => {
     if (!user) return
     let ativo = true
@@ -209,6 +315,25 @@ export default function RedistribuirMetas() {
       setValor('')
     })
   }
+  async function salvarRedistribuicao(movimentos: unknown[], motivoTexto: string) {
+    setSalvando(true)
+    setErroAjuste('')
+    try {
+      const data = await salvarRedistribuicaoSaldo(supabase, mes, movimentos, motivoTexto, revisao)
+      setRevisao(data.revisao ?? revisao + 1)
+      setEditorAberto(false)
+      setAvisoAjuste('Redistribuição aplicada à meta vigente. A Meta Diretoria não mudou.')
+      // A simulação foi montada sobre a base antiga: limpa a prévia para recarregar
+      setBase(null)
+      setMovimentos([])
+    } catch (e) {
+      setErroAjuste(e instanceof Error ? e.message : 'Não foi possível salvar.')
+      throw e
+    } finally {
+      setSalvando(false)
+    }
+  }
+
   function baixar() {
     if (!resultado || !base || !anterior || !atual || !motivo.trim()) return
     const rascunho = {
@@ -265,6 +390,11 @@ export default function RedistribuirMetas() {
           Voltar ao painel
         </Link>
         <h1 className="font-serif text-3xl font-bold">Redistribuir metas</h1>
+        {avisoAjuste && (
+          <p role="status" className="rounded-lg bg-green-50 p-3 text-green-900">
+            {avisoAjuste}
+          </p>
+        )}
         {promotorAlvo && (
           <p className="rounded-lg bg-[#FAF6EF] p-3">
             Promotor <strong>{promotorAlvo}</strong>
@@ -272,6 +402,42 @@ export default function RedistribuirMetas() {
             {acaoAlvo === 'retirar'
               ? 'Toda a meta já está alocada: só é possível retirar meta deste promotor.'
               : 'Há meta a alocar: é possível colocar meta neste promotor.'}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            className={`${botao} inline-flex items-center gap-2`}
+            disabled={!mes || !estado?.habilitado}
+            onClick={() => {
+              setErroAjuste('')
+              setAvisoAjuste('')
+              setEditorAberto(true)
+            }}
+          >
+            <Shuffle className="w-4 h-4" />
+            Realocar saldo
+          </button>
+          {mes === MES_TAG_PDV && (
+            <div className="flex items-center gap-2 rounded-lg border bg-white px-3 py-2">
+              <Switch
+                id="toggle-novos-pdvs-redistribuir"
+                checked={apenasNovosPdvs}
+                onCheckedChange={setApenasNovosPdvs}
+              />
+              <Label
+                htmlFor="toggle-novos-pdvs-redistribuir"
+                className="cursor-pointer text-sm font-medium"
+              >
+                Mostrar apenas PDVs novos
+              </Label>
+            </div>
+          )}
+        </div>
+        {mes && !estado?.habilitado && (
+          <p className="text-sm text-[#7A6A5A]">
+            Este ciclo não está habilitado para ajuste imediato: a realocação fica como rascunho
+            (prévia) até a publicação.
           </p>
         )}
         <p>
@@ -360,6 +526,51 @@ export default function RedistribuirMetas() {
             </>
           )}
         </fieldset>
+        {mes === MES_TAG_PDV && apenasNovosPdvs && (
+          <Card className="border-[#E5D9C8] bg-white">
+            <CardContent className="space-y-3 pt-6">
+              <p className="text-sm text-[#7A6A5A]">
+                PDVs marcados na comparação de outubro com setembro, incluindo lacunas e PDVs sem
+                meta.
+              </p>
+              {estadoPdvs === 'carregando' ? (
+                <p role="status">Carregando PDVs…</p>
+              ) : estadoPdvs === 'erro' ? (
+                <p role="alert">Não foi possível consultar as marcações de PDVs.</p>
+              ) : pdvsMarcados.length === 0 ? (
+                <p>Nenhum PDV novo encontrado neste ciclo.</p>
+              ) : (
+                <>
+                  <p className="text-sm font-semibold">{pdvsMarcados.length} PDV(s)</p>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>PDV</TableHead>
+                        <TableHead>Supervisor</TableHead>
+                        <TableHead>Promotor</TableHead>
+                        <TableHead>Marcação</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {pdvsMarcados.map((pdv) => (
+                        <TableRow key={pdv.cliente_codigo}>
+                          <TableCell>
+                            {pdv.cliente_nome || pdv.cliente_codigo} · {pdv.cliente_codigo}
+                          </TableCell>
+                          <TableCell>{pdv.supervisor_codigo ?? '—'}</TableCell>
+                          <TableCell>{pdv.promotor_codigo ?? '—'}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline">{nomeTag(pdv.tag_pdv)}</Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        )}
         {resultado && (
           <fieldset disabled={ocupado} className="space-y-4 rounded-xl border bg-white p-4">
             <p>
@@ -426,6 +637,21 @@ export default function RedistribuirMetas() {
           </fieldset>
         )}
         {ocupado && <p role="status">Conferindo dados…</p>}
+
+        {/* Dialog de saldo provisório — a mesma da tela /consulta */}
+        <RedistribuicaoSaldo
+          aberto={editorAberto}
+          mes={mes}
+          habilitado={!!estado?.habilitado}
+          salvando={salvando}
+          erro={erroAjuste}
+          onFechar={() => {
+            if (!salvando) setEditorAberto(false)
+          }}
+          onSalvar={salvarRedistribuicao}
+          supabase={supabase}
+          nomeResp={(codigo) => codigo ?? '—'}
+        />
       </div>
     </main>
   )

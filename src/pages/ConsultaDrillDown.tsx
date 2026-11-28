@@ -29,9 +29,9 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { centavos } from '@/lib/redistribuicao'
+import { consultarAjuste, MES_TAG_PDV, type EstadoAjuste } from '@/lib/ajuste-meta'
+import { salvarRedistribuicaoSaldo } from '@/lib/ajuste-meta'
 import { RedistribuicaoSaldo } from '@/components/RedistribuicaoSaldo'
 
 type Alvo = {
@@ -41,20 +41,6 @@ type Alvo = {
   sku?: string
   nome?: string
 }
-type EstadoAjuste = { habilitado: boolean; revisao?: number; motivo?: string }
-async function consultarAjuste(mes: string, args: Record<string, unknown> = {}) {
-  const db = supabase as unknown as {
-    rpc: (
-      nome: string,
-      args: Record<string, unknown>,
-    ) => PromiseLike<{ data: EstadoAjuste | null; error: { message: string } | null }>
-  }
-  const { data, error } = await db.rpc('transferir_meta_vigente', { p_mes: mes, ...args })
-  if (error || !data) throw new Error(error?.message ?? 'Não foi possível consultar o ajuste.')
-  return data
-}
-
-const MES_TAG_PDV = '2026-10'
 type PdvMarcado = {
   cliente_codigo: string
   cliente_nome: string
@@ -266,7 +252,7 @@ export default function ConsultaDrillDown() {
     if (!user || !session) return
     let ativo = true
     setEstado(null)
-    void consultarAjuste(mes)
+    void consultarAjuste(supabase, mes)
       .then((r) => {
         if (ativo) {
           setEstado(r)
@@ -285,13 +271,12 @@ export default function ConsultaDrillDown() {
     if (!user || !session || !apenasNovosPdvs || mes !== MES_TAG_PDV) return
     let ativo = true
     setEstadoPdvs('carregando')
-    const dia = `${MES_TAG_PDV}-01`
     void supabase
       .from('catalog_clientes')
       .select('cliente_codigo,cliente_nome,supervisor_codigo,promotor_codigo,tag_pdv')
       .in('tag_pdv', ['novo_na_base', 'lacuna'])
-      .lte('vigencia_inicio', dia)
-      .or(`vigencia_fim.is.null,vigencia_fim.gt.${dia}`)
+      .lte('vigencia_inicio', `${MES_TAG_PDV}-01`)
+      .or(`vigencia_fim.is.null,vigencia_fim.gt.${MES_TAG_PDV}-01`)
       .order('cliente_codigo')
       .then(({ data, error }) => {
         if (!ativo) return
@@ -315,24 +300,8 @@ export default function ConsultaDrillDown() {
     setSalvando(true)
     setErroAjuste('')
     try {
-      const db = supabase as unknown as {
-        rpc: (
-          nome: string,
-          args: Record<string, unknown>,
-        ) => PromiseLike<{
-          data: { habilitado: boolean; revisao?: number; motivo?: string } | null
-          error: { message: string } | null
-        }>
-      }
-      const { data, error } = await db.rpc('redistribuir_meta_saldo', {
-        p_mes: mes,
-        p_movimentos: movimentos,
-        p_motivo: motivo,
-        p_revisao: revisao,
-      })
-      if (error || !data)
-        throw new Error(error?.message ?? 'Não foi possível salvar a redistribuição.')
-      if (!data.habilitado) throw new Error(data.motivo ?? 'Ciclo não habilitado.')
+      const { salvarRedistribuicaoSaldo } = await import('@/lib/ajuste-meta')
+      const data = await salvarRedistribuicaoSaldo(supabase, mes, movimentos, motivo, revisao)
       setRevisao(data.revisao ?? revisao + 1)
       setEditorAberto(false)
       setAvisoAjuste('Redistribuição aplicada à meta vigente. A Meta Diretoria não mudou.')
