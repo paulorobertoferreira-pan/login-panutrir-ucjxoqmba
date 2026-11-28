@@ -11,7 +11,7 @@ import {
   Download,
   Search,
 } from 'lucide-react'
-import * as XLSX from 'xlsx'
+
 import { useAuth } from '@/hooks/use-auth'
 import { mensagemErro } from '@/lib/utils'
 import { supabase } from '@/lib/supabase/client'
@@ -151,6 +151,8 @@ export default function ImportarDados() {
     try {
       const buf = await file.arrayBuffer()
       const hash = await hashArquivo(buf.slice(0))
+      // import dinâmico: xlsx só vai para o chunk de /importar (bundle inicial menor)
+      const XLSX = await import('xlsx')
       const wb = XLSX.read(buf, { type: 'array', cellDates: true })
       // a aba de dados é a que tem mais colunas (2024/25 trazem uma aba de ruído)
       let melhor: any = null

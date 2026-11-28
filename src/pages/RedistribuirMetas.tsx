@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import * as XLSX from 'xlsx'
 import { Shuffle } from 'lucide-react'
 import { supabase } from '@/lib/supabase/client'
 import { useAuth } from '@/hooks/use-auth'
@@ -45,6 +44,8 @@ const erroTexto = (e: unknown) =>
   e instanceof Error ? e.message : 'Não foi possível consultar ou validar os dados.'
 
 async function lerBase(arquivo: File, mes: string): Promise<Base> {
+  // import dinâmico: xlsx só vai para o chunk de /redistribuir (bundle inicial menor)
+  const XLSX = await import('xlsx')
   const wb = XLSX.read(await arquivo.arrayBuffer(), { type: 'array', sheetRows: 0 })
   if (wb.SheetNames.length !== 1)
     throw new Error('Envie uma planilha de clientes com uma única aba.')

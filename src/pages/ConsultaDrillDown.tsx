@@ -31,7 +31,6 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { consultarAjuste, MES_TAG_PDV, type EstadoAjuste } from '@/lib/ajuste-meta'
-import { salvarRedistribuicaoSaldo } from '@/lib/ajuste-meta'
 import { RedistribuicaoSaldo } from '@/components/RedistribuicaoSaldo'
 import { mensagemErro } from '@/lib/utils'
 
@@ -59,6 +58,19 @@ interface AggRow {
   f?: number | string | null
   n?: number | string | null
   c?: number | string | null
+}
+
+// Linha da view vw_consulta_empresa (agregação em 1 requisição):
+// totais da empresa + chips de regime + lista de promotores como jsonb
+interface ConsultaEmpresaRow {
+  referencia_ciclo: string
+  combinacoes: number | string | null
+  clientes: number | string | null
+  total_meta_original: number | string | null
+  total_gap: number | string | null
+  total_meta_final: number | string | null
+  regimes: unknown
+  promotores: unknown
 }
 
 interface LinhaRow {
@@ -326,35 +338,43 @@ export default function ConsultaDrillDown() {
     setAberta(null)
     try {
       if (nivel === 'empresa') {
-        const [regR, supR] = await Promise.all([
-          supabase
-            .from('vw_meta_regime')
-            .select('regime, n:combinacoes, o:meta_original, g:gap_linha, f:meta_final')
-            .eq('referencia_ciclo', mes)
-            .order('regime'),
-          // Nível promotor: cada linha traz também o supervisor a que pertence
-          supabase
-            .from('vw_meta_promotor')
-            .select(
-              'supervisor, promotor, n:combinacoes, c:clientes, o:meta_original, g:gap_linha, f:meta_final',
-            )
-            .eq('referencia_ciclo', mes)
-            .order('meta_final', { ascending: false }),
-        ])
-        if (regR.error) throw regR.error
-        if (supR.error) throw supR.error
-        const regs = (regR.data ?? []) as AggRow[]
-        const sups = (supR.data ?? []) as AggRow[]
-        const t = regs.reduce<{ o: number; g: number; f: number; n: number }>(
-          (a, r) => ({
-            o: Number(a.o) + Number(r.o ?? 0),
-            g: Number(a.g) + Number(r.g ?? 0),
-            f: Number(a.f) + Number(r.f ?? 0),
-            n: Number(a.n) + Number(r.n ?? 0),
-          }),
-          { o: 0, g: 0, f: 0, n: 0 },
+        // UMA requisição: a view agregada traz totais + regimes + promotores juntos
+        // (antes eram duas consultas a vw_meta_regime/vw_meta_promotor)
+        const { data, error } = await supabase
+          .from('vw_consulta_empresa' as 'vw_meta_promotor')
+          .select('*')
+          .eq('referencia_ciclo', mes)
+          .maybeSingle()
+        if (error) throw error
+        const linha = (data ?? null) as unknown as ConsultaEmpresaRow | null
+        // jsonb da view usa os nomes das colunas das views originais;
+        // o consumo na tela continua via o formato curto AggRow (o/g/f/n/c)
+        const regs = ((linha?.regimes ?? []) as Array<Record<string, unknown>>).map((r) => ({
+          regime: String(r.regime ?? ''),
+          n: Number(r.combinacoes ?? 0),
+          o: Number(r.meta_original ?? 0),
+          g: Number(r.gap_linha ?? 0),
+          f: Number(r.meta_final ?? 0),
+        }))
+        const sups = ((linha?.promotores ?? []) as Array<Record<string, unknown>>).map((p) => ({
+          supervisor: p.supervisor == null ? null : String(p.supervisor),
+          promotor: String(p.promotor ?? ''),
+          n: Number(p.combinacoes ?? 0),
+          c: Number(p.clientes ?? 0),
+          o: Number(p.meta_original ?? 0),
+          g: Number(p.gap_linha ?? 0),
+          f: Number(p.meta_final ?? 0),
+        }))
+        setTotais(
+          linha
+            ? {
+                o: Number(linha.total_meta_original ?? 0),
+                g: Number(linha.total_gap ?? 0),
+                f: Number(linha.total_meta_final ?? 0),
+                n: Number(linha.combinacoes ?? 0),
+              }
+            : { o: 0, g: 0, f: 0, n: 0 },
         )
-        setTotais(t)
         setRegimes(regs)
         setAggs(sups)
         setLinhas([])
@@ -386,7 +406,7 @@ export default function ConsultaDrillDown() {
       setErro(mensagemErro(e))
     }
     setCarregando(false)
-  }, [nivel, sup, prom, mes])
+  }, [nivel, sup, prom, mes, atualizacao])
 
   useEffect(() => {
     if (user && session) carregar()
