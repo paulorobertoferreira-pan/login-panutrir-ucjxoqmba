@@ -33,6 +33,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { consultarAjuste, MES_TAG_PDV, type EstadoAjuste } from '@/lib/ajuste-meta'
 import { salvarRedistribuicaoSaldo } from '@/lib/ajuste-meta'
 import { RedistribuicaoSaldo } from '@/components/RedistribuicaoSaldo'
+import { mensagemErro } from '@/lib/utils'
 
 type Alvo = {
   promotor: string
@@ -308,7 +309,7 @@ export default function ConsultaDrillDown() {
       setAtualizacao((v) => v + 1)
       await carregar()
     } catch (erro) {
-      setErroAjuste(erro instanceof Error ? erro.message : 'Não foi possível salvar.')
+      setErroAjuste(mensagemErro(erro))
       throw erro
     } finally {
       setSalvando(false)
@@ -381,7 +382,8 @@ export default function ConsultaDrillDown() {
         setAggs([])
       }
     } catch (e) {
-      setErro(e instanceof Error ? e.message : String(e))
+      // PostgrestError do Supabase é objeto simples — String(e) viraria "[object Object]"
+      setErro(mensagemErro(e))
     }
     setCarregando(false)
   }, [nivel, sup, prom, mes])

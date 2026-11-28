@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import * as XLSX from 'xlsx'
 import { useAuth } from '@/hooks/use-auth'
+import { mensagemErro } from '@/lib/utils'
 import { supabase } from '@/lib/supabase/client'
 import { Badge } from '@/components/ui/badge'
 
@@ -250,7 +251,7 @@ export default function ImportarDados() {
         meses: Object.keys(totais).sort(),
       })
     } catch (e: any) {
-      setErro(e?.message ?? String(e))
+      setErro(mensagemErro(e))
     } finally {
       setLendo(false)
       if (inputRef.current) inputRef.current.value = ''
@@ -337,7 +338,7 @@ export default function ImportarDados() {
       setLeitura(null)
       await carregarHistorico()
     } catch (e: any) {
-      setErro(e?.message ?? String(e))
+      setErro(mensagemErro(e))
     } finally {
       setGravando(false)
       setProgresso('')
