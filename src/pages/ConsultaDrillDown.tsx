@@ -503,6 +503,40 @@ export default function ConsultaDrillDown() {
     f: rows.reduce((s, r) => s + Number(r.f ?? 0), 0),
   })
 
+  // Controles de ajuste do ciclo: botão de redistribuir (sem precisar de linha) e o toggle
+  // de PDVs novos — ficam junto aos filtros no nível empresa e acompanham o drill-down nos demais
+  const controlesAjuste = (
+    <>
+      <button
+        type="button"
+        className="inline-flex items-center gap-2 rounded-lg bg-[#3E2A1E] px-3 py-2 text-sm font-semibold text-[#FAF6EF] transition-colors hover:bg-[#573E2C] disabled:cursor-not-allowed disabled:opacity-50"
+        disabled={salvando || !estado?.habilitado}
+        title={
+          estado?.habilitado ? undefined : 'Este ciclo não está habilitado para ajuste imediato.'
+        }
+        onClick={() => abrirAjuste()}
+      >
+        <Shuffle className="w-4 h-4" />
+        Redistribuir saldo
+      </button>
+      {mes === MES_TAG_PDV && (
+        <div className="flex items-center gap-2 rounded-lg border bg-white px-3 py-2">
+          <Switch
+            id="toggle-novos-pdvs"
+            checked={mostrarPdvs}
+            onCheckedChange={(marcado) => {
+              setEstadoPdvs('carregando')
+              setApenasNovosPdvs(marcado)
+            }}
+          />
+          <Label htmlFor="toggle-novos-pdvs" className="cursor-pointer text-sm font-medium">
+            Mostrar apenas PDVs novos
+          </Label>
+        </div>
+      )}
+    </>
+  )
+
   return (
     <div className="min-h-screen bg-[#FAF6EF] text-[#2C1E12] flex flex-col font-sans">
       <RedistribuicaoSaldo
@@ -754,23 +788,12 @@ export default function ConsultaDrillDown() {
                 </fieldset>
               </PopoverContent>
             </Popover>
+            {controlesAjuste}
           </div>
         )}
 
-        {mes === MES_TAG_PDV && (
-          <div className="flex items-center gap-2">
-            <Switch
-              id="toggle-novos-pdvs"
-              checked={mostrarPdvs}
-              onCheckedChange={(marcado) => {
-                setEstadoPdvs('carregando')
-                setApenasNovosPdvs(marcado)
-              }}
-            />
-            <Label htmlFor="toggle-novos-pdvs" className="cursor-pointer text-sm font-medium">
-              Mostrar apenas PDVs novos
-            </Label>
-          </div>
+        {nivel !== 'empresa' && (
+          <div className="flex flex-wrap items-center gap-3">{controlesAjuste}</div>
         )}
         {mostrarPdvs && (
           <Card className="border-[#E5D9C8] bg-white">
