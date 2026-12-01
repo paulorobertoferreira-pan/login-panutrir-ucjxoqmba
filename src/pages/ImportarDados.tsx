@@ -317,7 +317,9 @@ export default function ImportarDados() {
       for (let i = 0; i < linhas.length; i += LOTE) {
         const bloco = linhas.slice(i, i + LOTE)
         setProgresso(`Gravando ${num(enviadas)} de ${num(linhas.length)} combinações…`)
-        const { error } = await supabase.from('venda_mensal').insert(bloco)
+        // Os tipos gerados (sincronizados da main) declaram venda_bruta/venda_liquida como
+        // `never` no Insert; no banco são numeric. Cast restrito a este insert.
+        const { error } = await supabase.from('venda_mensal').insert(bloco as never)
         if (error) throw new Error(`ao gravar (bloco ${i}): ${error.message}`)
         enviadas += bloco.length
       }
