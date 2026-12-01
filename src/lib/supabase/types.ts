@@ -1,11 +1,17 @@
 // AVOID UPDATING THIS FILE DIRECTLY. It is automatically generated.
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: '14.17'
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -16,6 +22,7 @@ export type Database = {
           display_name: string
           operation_key: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
@@ -37,6 +44,7 @@ export type Database = {
           display_name: string
           role_key: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
@@ -62,6 +70,7 @@ export type Database = {
           nome: string | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           auditoria_id?: string
           codigo: string
@@ -96,6 +105,7 @@ export type Database = {
           target_id: string | null
           target_type: string | null
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           correlation_id?: string
@@ -120,11 +130,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'authorization_audit_log_operation_key_fkey'
-            columns: ['operation_key']
+            foreignKeyName: "authorization_audit_log_operation_key_fkey"
+            columns: ["operation_key"]
             isOneToOne: false
-            referencedRelation: 'app_operations'
-            referencedColumns: ['operation_key']
+            referencedRelation: "app_operations"
+            referencedColumns: ["operation_key"]
           },
         ]
       }
@@ -137,6 +147,7 @@ export type Database = {
           mes: string
           pendente_de: string | null
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           dias_uteis: number
@@ -161,6 +172,7 @@ export type Database = {
           criado_em: string
           motivo: string
         }
+        ComputedFields: never
         Insert: {
           cliente_codigo: string
           criado_em?: string
@@ -187,10 +199,11 @@ export type Database = {
           linhas_lidas: number
           linhas_rejeitadas: number
           meses_afetados: string[]
-          rejeicoes: Json
+          rejeicoes: NonNullable<Json>
           status: string
-          totais_por_mes: Json
+          totais_por_mes: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           arquivo_bytes?: number | null
           arquivo_hash: string
@@ -204,9 +217,9 @@ export type Database = {
           linhas_lidas?: number
           linhas_rejeitadas?: number
           meses_afetados?: string[]
-          rejeicoes?: Json
+          rejeicoes?: NonNullable<Json>
           status?: string
-          totais_por_mes?: Json
+          totais_por_mes?: NonNullable<Json>
         }
         Update: {
           arquivo_bytes?: number | null
@@ -221,9 +234,9 @@ export type Database = {
           linhas_lidas?: number
           linhas_rejeitadas?: number
           meses_afetados?: string[]
-          rejeicoes?: Json
+          rejeicoes?: NonNullable<Json>
           status?: string
-          totais_por_mes?: Json
+          totais_por_mes?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -245,6 +258,7 @@ export type Database = {
           vigencia_fim: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           canal?: string | null
           cliente_codigo: string
@@ -296,6 +310,7 @@ export type Database = {
           status: string
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           correlation_id?: string
           created_at?: string
@@ -341,6 +356,7 @@ export type Database = {
           vigencia_fim: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -382,6 +398,7 @@ export type Database = {
           vigencia_fim: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           responsavel_codigo: string
@@ -414,6 +431,7 @@ export type Database = {
           vigencia_fim: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           territorio_codigo: string
@@ -444,6 +462,7 @@ export type Database = {
           vigencia_inicio: string
           vinculo_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           responsavel_codigo: string
@@ -475,6 +494,7 @@ export type Database = {
           motivo: string
           operacao: string
         }
+        ComputedFields: never
         Insert: {
           ator: string
           ciclo_id: string
@@ -497,18 +517,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'ciclo_evento_ciclo_id_fkey'
-            columns: ['ciclo_id']
+            foreignKeyName: "ciclo_evento_ciclo_id_fkey"
+            columns: ["ciclo_id"]
             isOneToOne: false
-            referencedRelation: 'ciclo_meta'
-            referencedColumns: ['ciclo_id']
+            referencedRelation: "ciclo_meta"
+            referencedColumns: ["ciclo_id"]
           },
           {
-            foreignKeyName: 'ciclo_evento_execucao_id_fkey'
-            columns: ['execucao_id']
+            foreignKeyName: "ciclo_evento_execucao_id_fkey"
+            columns: ["execucao_id"]
             isOneToOne: false
-            referencedRelation: 'execucao_calculo'
-            referencedColumns: ['execucao_id']
+            referencedRelation: "execucao_calculo"
+            referencedColumns: ["execucao_id"]
           },
         ]
       }
@@ -520,6 +540,7 @@ export type Database = {
           mes_carregado_em: string | null
           publicado_em: string | null
         }
+        ComputedFields: never
         Insert: {
           aprovado_em?: string | null
           ciclo_id: string
@@ -536,11 +557,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'ciclo_marcos_ciclo_id_fkey'
-            columns: ['ciclo_id']
+            foreignKeyName: "ciclo_marcos_ciclo_id_fkey"
+            columns: ["ciclo_id"]
             isOneToOne: true
-            referencedRelation: 'ciclo_meta'
-            referencedColumns: ['ciclo_id']
+            referencedRelation: "ciclo_meta"
+            referencedColumns: ["ciclo_id"]
           },
         ]
       }
@@ -555,6 +576,7 @@ export type Database = {
           parametros_versao_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           ciclo_id?: string
@@ -577,11 +599,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'ciclo_meta_parametros_versao_id_fkey'
-            columns: ['parametros_versao_id']
+            foreignKeyName: "ciclo_meta_parametros_versao_id_fkey"
+            columns: ["parametros_versao_id"]
             isOneToOne: false
-            referencedRelation: 'parametros_versao'
-            referencedColumns: ['versao_id']
+            referencedRelation: "parametros_versao"
+            referencedColumns: ["versao_id"]
           },
         ]
       }
@@ -593,6 +615,7 @@ export type Database = {
           rede: string
           uf: string
         }
+        ComputedFields: never
         Insert: {
           cliente_codigo: string
           competencia: string
@@ -619,6 +642,7 @@ export type Database = {
           profile_id: string
           vinculo_id: string
         }
+        ComputedFields: never
         Insert: {
           carteira: string
           ciclo_fim?: string | null
@@ -639,11 +663,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'consulta_vinculo_profile_id_fkey'
-            columns: ['profile_id']
+            foreignKeyName: "consulta_vinculo_profile_id_fkey"
+            columns: ["profile_id"]
             isOneToOne: false
-            referencedRelation: 'profiles'
-            referencedColumns: ['id']
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -661,6 +685,7 @@ export type Database = {
           referencia_ciclo: string
           tolerancia: number
         }
+        ComputedFields: never
         Insert: {
           controle: string
           controle_id?: string
@@ -692,7 +717,7 @@ export type Database = {
       execucao_calculo: {
         Row: {
           autor: string
-          cargas: Json
+          cargas: NonNullable<Json>
           ciclo_id: string
           contagens: Json | null
           execucao_id: string
@@ -703,9 +728,10 @@ export type Database = {
           parametros_versao_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           autor: string
-          cargas?: Json
+          cargas?: NonNullable<Json>
           ciclo_id: string
           contagens?: Json | null
           execucao_id?: string
@@ -718,7 +744,7 @@ export type Database = {
         }
         Update: {
           autor?: string
-          cargas?: Json
+          cargas?: NonNullable<Json>
           ciclo_id?: string
           contagens?: Json | null
           execucao_id?: string
@@ -731,18 +757,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'execucao_calculo_ciclo_id_fkey'
-            columns: ['ciclo_id']
+            foreignKeyName: "execucao_calculo_ciclo_id_fkey"
+            columns: ["ciclo_id"]
             isOneToOne: false
-            referencedRelation: 'ciclo_meta'
-            referencedColumns: ['ciclo_id']
+            referencedRelation: "ciclo_meta"
+            referencedColumns: ["ciclo_id"]
           },
           {
-            foreignKeyName: 'execucao_calculo_parametros_versao_id_fkey'
-            columns: ['parametros_versao_id']
+            foreignKeyName: "execucao_calculo_parametros_versao_id_fkey"
+            columns: ["parametros_versao_id"]
             isOneToOne: false
-            referencedRelation: 'parametros_versao'
-            referencedColumns: ['versao_id']
+            referencedRelation: "parametros_versao"
+            referencedColumns: ["versao_id"]
           },
         ]
       }
@@ -764,6 +790,7 @@ export type Database = {
           sku: string
           supervisor: string | null
         }
+        ComputedFields: never
         Insert: {
           cliente: string
           cliente_nome?: string | null
@@ -805,39 +832,40 @@ export type Database = {
           autor: string
           ciclo_id: string
           criada_em: string
-          destino: Json
+          destino: NonNullable<Json>
           id: string
           motivo: string
-          origem: Json
+          origem: NonNullable<Json>
           valor: number
         }
+        ComputedFields: never
         Insert: {
           autor: string
           ciclo_id: string
           criada_em?: string
-          destino: Json
+          destino: NonNullable<Json>
           id?: string
           motivo: string
-          origem: Json
+          origem: NonNullable<Json>
           valor: number
         }
         Update: {
           autor?: string
           ciclo_id?: string
           criada_em?: string
-          destino?: Json
+          destino?: NonNullable<Json>
           id?: string
           motivo?: string
-          origem?: Json
+          origem?: NonNullable<Json>
           valor?: number
         }
         Relationships: [
           {
-            foreignKeyName: 'meta_transferencia_ciclo_id_fkey'
-            columns: ['ciclo_id']
+            foreignKeyName: "meta_transferencia_ciclo_id_fkey"
+            columns: ["ciclo_id"]
             isOneToOne: false
-            referencedRelation: 'ciclo_meta'
-            referencedColumns: ['ciclo_id']
+            referencedRelation: "ciclo_meta"
+            referencedColumns: ["ciclo_id"]
           },
         ]
       }
@@ -847,6 +875,7 @@ export type Database = {
           linha_id: string
           transferencia_id: string
         }
+        ComputedFields: never
         Insert: {
           delta: number
           linha_id: string
@@ -859,25 +888,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'meta_transferencia_linha_linha_id_fkey'
-            columns: ['linha_id']
+            foreignKeyName: "meta_transferencia_linha_linha_id_fkey"
+            columns: ["linha_id"]
             isOneToOne: false
-            referencedRelation: 'meta_linha'
-            referencedColumns: ['meta_linha_id']
+            referencedRelation: "meta_linha"
+            referencedColumns: ["meta_linha_id"]
           },
           {
-            foreignKeyName: 'meta_transferencia_linha_linha_id_fkey'
-            columns: ['linha_id']
+            foreignKeyName: "meta_transferencia_linha_linha_id_fkey"
+            columns: ["linha_id"]
             isOneToOne: false
-            referencedRelation: 'vw_meta_linha_vigente'
-            referencedColumns: ['meta_linha_id']
+            referencedRelation: "vw_meta_linha_vigente"
+            referencedColumns: ["meta_linha_id"]
           },
           {
-            foreignKeyName: 'meta_transferencia_linha_transferencia_id_fkey'
-            columns: ['transferencia_id']
+            foreignKeyName: "meta_transferencia_linha_transferencia_id_fkey"
+            columns: ["transferencia_id"]
             isOneToOne: false
-            referencedRelation: 'meta_transferencia'
-            referencedColumns: ['id']
+            referencedRelation: "meta_transferencia"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -894,6 +923,7 @@ export type Database = {
           valor_texto: string | null
           versao_id: string
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           descricao: string
@@ -920,11 +950,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'parametros_valor_versao_id_fkey'
-            columns: ['versao_id']
+            foreignKeyName: "parametros_valor_versao_id_fkey"
+            columns: ["versao_id"]
             isOneToOne: false
-            referencedRelation: 'parametros_versao'
-            referencedColumns: ['versao_id']
+            referencedRelation: "parametros_versao"
+            referencedColumns: ["versao_id"]
           },
         ]
       }
@@ -945,6 +975,7 @@ export type Database = {
           versao_codigo: string
           versao_id: string
         }
+        ComputedFields: never
         Insert: {
           autor: string
           candidato_oficial?: boolean
@@ -979,11 +1010,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'parametros_versao_versao_anterior_fkey'
-            columns: ['versao_anterior']
+            foreignKeyName: "parametros_versao_versao_anterior_fkey"
+            columns: ["versao_anterior"]
             isOneToOne: false
-            referencedRelation: 'parametros_versao'
-            referencedColumns: ['versao_id']
+            referencedRelation: "parametros_versao"
+            referencedColumns: ["versao_id"]
           },
         ]
       }
@@ -995,6 +1026,7 @@ export type Database = {
           revoked_at: string | null
           role_key: string
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string
           assigned_by?: string | null
@@ -1011,18 +1043,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'profile_role_assignments_profile_id_fkey'
-            columns: ['profile_id']
+            foreignKeyName: "profile_role_assignments_profile_id_fkey"
+            columns: ["profile_id"]
             isOneToOne: false
-            referencedRelation: 'profiles'
-            referencedColumns: ['id']
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: 'profile_role_assignments_role_key_fkey'
-            columns: ['role_key']
+            foreignKeyName: "profile_role_assignments_role_key_fkey"
+            columns: ["role_key"]
             isOneToOne: false
-            referencedRelation: 'app_roles'
-            referencedColumns: ['role_key']
+            referencedRelation: "app_roles"
+            referencedColumns: ["role_key"]
           },
         ]
       }
@@ -1036,6 +1068,7 @@ export type Database = {
           role: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           department?: string | null
@@ -1066,6 +1099,7 @@ export type Database = {
           modo: string
           pendencia: string
         }
+        ComputedFields: never
         Insert: {
           causa: string
           controle: string
@@ -1086,11 +1120,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'reconciliacao_item_execucao_id_fkey'
-            columns: ['execucao_id']
+            foreignKeyName: "reconciliacao_item_execucao_id_fkey"
+            columns: ["execucao_id"]
             isOneToOne: false
-            referencedRelation: 'execucao_calculo'
-            referencedColumns: ['execucao_id']
+            referencedRelation: "execucao_calculo"
+            referencedColumns: ["execucao_id"]
           },
         ]
       }
@@ -1102,6 +1136,7 @@ export type Database = {
           itens_fora: number
           modo: string
         }
+        ComputedFields: never
         Insert: {
           apurado_em?: string
           estado: string
@@ -1118,11 +1153,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'reconciliacao_modo_execucao_id_fkey'
-            columns: ['execucao_id']
+            foreignKeyName: "reconciliacao_modo_execucao_id_fkey"
+            columns: ["execucao_id"]
             isOneToOne: false
-            referencedRelation: 'execucao_calculo'
-            referencedColumns: ['execucao_id']
+            referencedRelation: "execucao_calculo"
+            referencedColumns: ["execucao_id"]
           },
         ]
       }
@@ -1142,6 +1177,7 @@ export type Database = {
           valor: number
           versao_id: string
         }
+        ComputedFields: never
         Insert: {
           ajuste_id?: string
           ator: string
@@ -1174,18 +1210,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'redistribuicao_promotor_ajuste_ciclo_id_fkey'
-            columns: ['ciclo_id']
+            foreignKeyName: "redistribuicao_promotor_ajuste_ciclo_id_fkey"
+            columns: ["ciclo_id"]
             isOneToOne: false
-            referencedRelation: 'ciclo_meta'
-            referencedColumns: ['ciclo_id']
+            referencedRelation: "ciclo_meta"
+            referencedColumns: ["ciclo_id"]
           },
           {
-            foreignKeyName: 'redistribuicao_promotor_ajuste_versao_id_fkey'
-            columns: ['versao_id']
+            foreignKeyName: "redistribuicao_promotor_ajuste_versao_id_fkey"
+            columns: ["versao_id"]
             isOneToOne: false
-            referencedRelation: 'parametros_versao'
-            referencedColumns: ['versao_id']
+            referencedRelation: "parametros_versao"
+            referencedColumns: ["versao_id"]
           },
         ]
       }
@@ -1197,6 +1233,7 @@ export type Database = {
           role_key: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           decision: string
           operation_key: string
@@ -1213,18 +1250,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'role_operation_matrix_operation_key_fkey'
-            columns: ['operation_key']
+            foreignKeyName: "role_operation_matrix_operation_key_fkey"
+            columns: ["operation_key"]
             isOneToOne: false
-            referencedRelation: 'app_operations'
-            referencedColumns: ['operation_key']
+            referencedRelation: "app_operations"
+            referencedColumns: ["operation_key"]
           },
           {
-            foreignKeyName: 'role_operation_matrix_role_key_fkey'
-            columns: ['role_key']
+            foreignKeyName: "role_operation_matrix_role_key_fkey"
+            columns: ["role_key"]
             isOneToOne: false
-            referencedRelation: 'app_roles'
-            referencedColumns: ['role_key']
+            referencedRelation: "app_roles"
+            referencedColumns: ["role_key"]
           },
         ]
       }
@@ -1238,6 +1275,7 @@ export type Database = {
           uf: string
           versao_id: string
         }
+        ComputedFields: never
         Insert: {
           ciclo_inicio?: string | null
           criado_em?: string
@@ -1258,11 +1296,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'sortimento_restrito_versao_id_fkey'
-            columns: ['versao_id']
+            foreignKeyName: "sortimento_restrito_versao_id_fkey"
+            columns: ["versao_id"]
             isOneToOne: false
-            referencedRelation: 'parametros_versao'
-            referencedColumns: ['versao_id']
+            referencedRelation: "parametros_versao"
+            referencedColumns: ["versao_id"]
           },
         ]
       }
@@ -1278,6 +1316,7 @@ export type Database = {
           uf: string
           versao_id: string
         }
+        ComputedFields: never
         Insert: {
           ciclo_inicio?: string | null
           criado_em?: string
@@ -1302,11 +1341,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: 'substituicao_versao_id_fkey'
-            columns: ['versao_id']
+            foreignKeyName: "substituicao_versao_id_fkey"
+            columns: ["versao_id"]
             isOneToOne: false
-            referencedRelation: 'parametros_versao'
-            referencedColumns: ['versao_id']
+            referencedRelation: "parametros_versao"
+            referencedColumns: ["versao_id"]
           },
         ]
       }
@@ -1316,6 +1355,7 @@ export type Database = {
           id: number
           secret_hash: string
         }
+        ComputedFields: never
         Insert: {
           criado_em?: string
           id?: number
@@ -1344,6 +1384,7 @@ export type Database = {
           vlritens: number
           vlrtroca: number
         }
+        ComputedFields: never
         Insert: {
           atualizado_em?: string
           carga_id?: string | null
@@ -1352,8 +1393,8 @@ export type Database = {
           criado_em?: string
           mes: string
           qtdade?: number
-          venda_bruta?: number | null
-          venda_liquida?: number | null
+          venda_bruta?: never
+          venda_liquida?: never
           venda_mensal_id?: string
           vlrdesc?: number
           vlritens?: number
@@ -1367,8 +1408,8 @@ export type Database = {
           criado_em?: string
           mes?: string
           qtdade?: number
-          venda_bruta?: number | null
-          venda_liquida?: number | null
+          venda_bruta?: never
+          venda_liquida?: never
           venda_mensal_id?: string
           vlrdesc?: number
           vlritens?: number
@@ -1389,6 +1430,7 @@ export type Database = {
           total_meta_final: number | null
           total_meta_original: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_meta_linha_vigente: {
@@ -1409,6 +1451,7 @@ export type Database = {
           sku: string | null
           supervisor: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_meta_promotor: {
@@ -1422,6 +1465,7 @@ export type Database = {
           referencia_ciclo: string | null
           supervisor: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_meta_regime: {
@@ -1433,6 +1477,7 @@ export type Database = {
           referencia_ciclo: string | null
           regime: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       vw_meta_supervisor: {
@@ -1445,6 +1490,7 @@ export type Database = {
           referencia_ciclo: string | null
           supervisor: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -1562,8 +1608,8 @@ export type Database = {
           status: string
         }
         SetofOptions: {
-          from: '*'
-          to: 'ciclo_meta'
+          from: "*"
+          to: "ciclo_meta"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -1610,45 +1656,55 @@ export type Database = {
         }
         Returns: string
       }
-      dblink: { Args: { '': string }; Returns: Record<string, unknown>[] }
-      dblink_cancel_query: { Args: { '': string }; Returns: string }
-      dblink_close: { Args: { '': string }; Returns: string }
-      dblink_connect: { Args: { '': string }; Returns: string }
-      dblink_connect_u: { Args: { '': string }; Returns: string }
-      dblink_current_query: { Args: never; Returns: string }
+      dblink: { Args: { "": string }; Returns: Record<string, unknown>[] }
+      dblink_cancel_query: { Args: { "": string }; Returns: string }
+      dblink_close: { Args: { "": string }; Returns: string }
+      dblink_connect: { Args: { "": string }; Returns: string }
+      dblink_connect_u: { Args: { "": string }; Returns: string }
+      dblink_current_query: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       dblink_disconnect:
-        | { Args: never; Returns: string }
-        | { Args: { '': string }; Returns: string }
-      dblink_error_message: { Args: { '': string }; Returns: string }
-      dblink_exec: { Args: { '': string }; Returns: string }
+        | { Args: Record<PropertyKey, never>; Returns: string }
+        | { Args: { "": string }; Returns: string }
+      dblink_error_message: { Args: { "": string }; Returns: string }
+      dblink_exec: { Args: { "": string }; Returns: string }
       dblink_fdw_validator: {
         Args: { catalog: unknown; options: string[] }
         Returns: undefined
       }
-      dblink_get_connections: { Args: never; Returns: string[] }
+      dblink_get_connections: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       dblink_get_notify:
         | { Args: { conname: string }; Returns: Record<string, unknown>[] }
-        | { Args: never; Returns: Record<string, unknown>[] }
+        | {
+            Args: Record<PropertyKey, never>
+            Returns: Record<string, unknown>[]
+          }
       dblink_get_pkey: {
-        Args: { '': string }
-        Returns: Database['public']['CompositeTypes']['dblink_pkey_results'][]
+        Args: { "": string }
+        Returns: Database["public"]["CompositeTypes"]["dblink_pkey_results"][]
         SetofOptions: {
-          from: '*'
-          to: 'dblink_pkey_results'
+          from: "*"
+          to: "dblink_pkey_results"
           isOneToOne: false
           isSetofReturn: true
         }
       }
       dblink_get_result: {
-        Args: { '': string }
+        Args: { "": string }
         Returns: Record<string, unknown>[]
       }
-      dblink_is_busy: { Args: { '': string }; Returns: number }
+      dblink_is_busy: { Args: { "": string }; Returns: number }
       derivar_reconciliacao: {
         Args: { p_execucao: string }
         Returns: undefined
       }
       execucao_aprovavel: { Args: { p_execucao: string }; Returns: boolean }
+      exportar_meta_publicada: { Args: { p_mes: string }; Returns: Json }
       extrato_saida: {
         Args: { p_ciclo: string }
         Returns: {
@@ -1751,8 +1807,8 @@ export type Database = {
           versao_id: string
         }[]
         SetofOptions: {
-          from: '*'
-          to: 'substituicao'
+          from: "*"
+          to: "substituicao"
           isOneToOne: false
           isSetofReturn: true
         }
@@ -1783,31 +1839,33 @@ export type Database = {
   }
 }
 
-type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>]
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
-    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
-    : never = never,
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
-    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R
       }
       ? R
@@ -1816,23 +1874,23 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema['Tables']
+    | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
-    : never = never,
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I
     }
     ? I
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
-    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
         Insert: infer I
       }
       ? I
@@ -1841,23 +1899,23 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema['Tables']
+    | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
-    : never = never,
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U
     }
     ? U
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
-    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
         Update: infer U
       }
       ? U
@@ -1866,36 +1924,36 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema['Enums']
+    | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
-    : never = never,
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
-  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
-    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
     : never
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof DefaultSchema['CompositeTypes']
+    | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
-    : never = never,
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
-  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
-    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never
 
 export const Constants = {
@@ -1903,3 +1961,4 @@ export const Constants = {
     Enums: {},
   },
 } as const
+
