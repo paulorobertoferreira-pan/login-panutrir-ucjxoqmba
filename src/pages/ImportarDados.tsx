@@ -296,10 +296,10 @@ export default function ImportarDados() {
       // 3) enviar o agregado em blocos
       const linhas = Array.from(leitura.agg.entries()).map(([k, a]) => {
         const [mes, cli, sku] = k.split('|')
-        // cod_cliente/cod_sku são INTEGER no banco; venda_bruta e venda_liquida
-        // são as duas métricas do contrato (bruta = vlritens − vlrdesc;
-        // líquida de 3 termos = bruta − vlrtroca — as métricas provadas na Fase 1)
-        const bruta = Math.round((a.vlritens - a.vlrdesc) * 100) / 100
+        // cod_cliente/cod_sku são INTEGER no banco. venda_bruta e venda_liquida NÃO são
+        // enviadas: o banco as calcula (colunas geradas, migração t22) pela mesma regra
+        // (bruta = vlritens; líquida = vlritens − vlrdesc − vlrtroca). Enviar esses campos
+        // faz a gravação falhar com "cannot insert a non-DEFAULT value into column venda_bruta".
         return {
           mes: `${mes}-01`,
           cod_cliente: Number(cli),
@@ -308,8 +308,6 @@ export default function ImportarDados() {
           vlrdesc: a.vlrdesc,
           vlrtroca: a.vlrtroca,
           qtdade: a.qtdade,
-          venda_bruta: bruta,
-          venda_liquida: Math.round((bruta - a.vlrtroca) * 100) / 100,
           carga_id: cargaId,
         }
       })
