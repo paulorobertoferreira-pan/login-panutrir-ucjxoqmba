@@ -16,6 +16,7 @@ import { useAuth } from '@/hooks/use-auth'
 import { mensagemErro } from '@/lib/utils'
 import { supabase } from '@/lib/supabase/client'
 import { Badge } from '@/components/ui/badge'
+import { EstruturaComercial } from '@/components/EstruturaComercial'
 
 /* F2-T1.3 / SPEC-2-001 (CA-2-02) — Importação de dados novos, sem SQL.
 
@@ -601,6 +602,7 @@ export default function ImportarDados() {
             mês substitui só aquele mês.
           </p>
         </div>
+        <EstruturaComercial onAplicado={carregarHistorico} />
       </main>
     </div>
   )
