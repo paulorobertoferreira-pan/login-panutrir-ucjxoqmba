@@ -11,8 +11,9 @@ import {
   Download,
   Search,
 } from 'lucide-react'
-import * as XLSX from 'xlsx'
+
 import { useAuth } from '@/hooks/use-auth'
+import { mensagemErro } from '@/lib/utils'
 import { supabase } from '@/lib/supabase/client'
 import { Badge } from '@/components/ui/badge'
 
@@ -150,6 +151,8 @@ export default function ImportarDados() {
     try {
       const buf = await file.arrayBuffer()
       const hash = await hashArquivo(buf.slice(0))
+      // import dinâmico: xlsx só vai para o chunk de /importar (bundle inicial menor)
+      const XLSX = await import('xlsx')
       const wb = XLSX.read(buf, { type: 'array', cellDates: true })
       // a aba de dados é a que tem mais colunas (2024/25 trazem uma aba de ruído)
       let melhor: any = null
@@ -250,7 +253,7 @@ export default function ImportarDados() {
         meses: Object.keys(totais).sort(),
       })
     } catch (e: any) {
-      setErro(e?.message ?? String(e))
+      setErro(mensagemErro(e))
     } finally {
       setLendo(false)
       if (inputRef.current) inputRef.current.value = ''
@@ -312,7 +315,9 @@ export default function ImportarDados() {
       for (let i = 0; i < linhas.length; i += LOTE) {
         const bloco = linhas.slice(i, i + LOTE)
         setProgresso(`Gravando ${num(enviadas)} de ${num(linhas.length)} combinações…`)
-        const { error } = await supabase.from('venda_mensal').insert(bloco)
+        // Os tipos gerados (sincronizados da main) declaram venda_bruta/venda_liquida como
+        // `never` no Insert; no banco são numeric. Cast restrito a este insert.
+        const { error } = await supabase.from('venda_mensal').insert(bloco as never)
         if (error) throw new Error(`ao gravar (bloco ${i}): ${error.message}`)
         enviadas += bloco.length
       }
@@ -335,7 +340,7 @@ export default function ImportarDados() {
       setLeitura(null)
       await carregarHistorico()
     } catch (e: any) {
-      setErro(e?.message ?? String(e))
+      setErro(mensagemErro(e))
     } finally {
       setGravando(false)
       setProgresso('')
