@@ -18,10 +18,21 @@
 -- Territórios e vínculos (responsável↔território) não são usados pela estrutura atual
 -- (cliente→supervisor direto) e ficam intocados para uso futuro (Fase 4).
 
+-- A integração pode encontrar esta evolução já aplicada com outro ID.
+-- Preserve o catálogo atual quando as marcas da evolução estiverem presentes.
+do $catalogo$
+begin
+ if to_regclass('public.catalog_produtos_ean_idx') is not null
+    and to_regclass('public.catalog_clientes_supervisor_idx') is not null
+    and exists (select 1 from pg_constraint where conrelid='public.catalog_responsaveis'::regclass and conname='catalog_responsaveis_rotulo_obrigatorio')
+    and not exists (select 1 from pg_constraint where conrelid='public.catalog_produtos'::regclass and conname='catalog_produtos_unidade') then
+   return;
+ end if;
+
 -- ============================================================ produtos
-alter table public.catalog_produtos drop constraint catalog_produtos_codigo_formato;
-alter table public.catalog_produtos drop constraint catalog_produtos_linha_formato;
-alter table public.catalog_produtos drop constraint catalog_produtos_unidade;
+alter table public.catalog_produtos drop constraint if exists catalog_produtos_codigo_formato;
+alter table public.catalog_produtos drop constraint if exists catalog_produtos_linha_formato;
+alter table public.catalog_produtos drop constraint if exists catalog_produtos_unidade;
 
 alter table public.catalog_produtos add constraint catalog_produtos_codigo_formato
   check (produto_codigo ~ '^[0-9]{1,9}$');
@@ -66,3 +77,5 @@ alter table public.catalog_responsaveis add constraint catalog_responsaveis_codi
   check (responsavel_codigo ~ '^[0-9]{1,9}$');
 alter table public.catalog_responsaveis add constraint catalog_responsaveis_rotulo_obrigatorio
   check (btrim(responsavel_rotulo) <> '');
+end;
+$catalogo$;

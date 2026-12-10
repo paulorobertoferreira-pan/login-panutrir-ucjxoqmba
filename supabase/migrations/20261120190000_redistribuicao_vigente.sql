@@ -1,4 +1,18 @@
 begin;
+-- Preserve as definições vigentes quando esta migração já tiver sido aplicada
+-- com outro ID. Em banco novo, execute o conteúdo original normalmente.
+do $redistribuicao$
+begin
+ if to_regclass('public.meta_transferencia') is not null
+    and to_regclass('public.meta_transferencia_linha') is not null
+    and exists (select 1 from pg_policy where polrelid=to_regclass('public.meta_transferencia_linha') and polname='deltas_visiveis')
+    and to_regclass('public.vw_meta_linha_vigente') is not null
+    and to_regclass('public.vw_meta_supervisor') is not null
+    and to_regclass('public.vw_meta_promotor') is not null
+    and to_regclass('public.vw_meta_regime') is not null
+    and to_regprocedure('public.transferir_meta_vigente(text,jsonb,jsonb,numeric,text,bigint)') is not null then
+   return;
+ end if;
 create table public.meta_transferencia (
  id uuid primary key default gen_random_uuid(), ciclo_id uuid not null references public.ciclo_meta,
  autor uuid not null, origem jsonb not null, destino jsonb not null, valor numeric not null,
@@ -94,4 +108,6 @@ end;
 $$;
 revoke all on function public.transferir_meta_vigente(text,jsonb,jsonb,numeric,text,bigint) from public,anon,authenticated;
 grant execute on function public.transferir_meta_vigente(text,jsonb,jsonb,numeric,text,bigint) to authenticated;
+end;
+$redistribuicao$;
 commit;
