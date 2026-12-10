@@ -13,6 +13,8 @@ import {
 import { useAuth } from '@/hooks/use-auth'
 import { supabase } from '@/lib/supabase/client'
 import { PanutrirLogo } from '@/components/PanutrirLogo'
+import { exportarMetaClienteSku } from '@/lib/exportar-meta'
+import { mensagemErro } from '@/lib/utils'
 
 interface ResumoCiclo {
   meta_original: number | null
@@ -51,6 +53,8 @@ export default function Dashboard() {
   const [controles, setControles] = useState<ControleResumo[]>([])
   const [carregando, setCarregando] = useState(true)
   const [mes, setMes] = useState<string | null>(null)
+  const [exportando, setExportando] = useState(false)
+  const [erroExport, setErroExport] = useState('')
 
   useEffect(() => {
     if (!loading && !user && !session) {
@@ -106,6 +110,20 @@ export default function Dashboard() {
   const handleSignOut = async () => {
     await signOut()
     navigate('/', { replace: true })
+  }
+
+  // Dispara a exportação Cliente × SKU do ciclo publicado (4 abas no layout do gabarito)
+  const handleExportar = async () => {
+    if (!mes || exportando) return
+    setExportando(true)
+    setErroExport('')
+    try {
+      await exportarMetaClienteSku(mes)
+    } catch (e) {
+      setErroExport(mensagemErro(e))
+    } finally {
+      setExportando(false)
+    }
   }
 
   if (loading) {
@@ -262,7 +280,7 @@ export default function Dashboard() {
           >
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <p className="font-serif text-base font-bold text-[#2C1E12]">Consulta Drill-down</p>
+                <p className="font-serif text-base font-bold text-[#2C1E12]">Meta Panutrir</p>
                 <p className="text-xs text-[#7A6A5A]">
                   De Empresa a Cliente × SKU, com a memória de cálculo de cada número
                 </p>
@@ -302,17 +320,42 @@ export default function Dashboard() {
           </button>
         </div>
 
-        <div className="pt-4 border-t border-[#E5D9C8] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#7A6A5A]">
-          <div className="flex items-center gap-2">
-            <Download className="w-4 h-4 text-[#2E7D32]" />
-            <span>
-              Exportação Cliente × SKU: <strong className="text-[#2C1E12]">XLSX</strong> (4 abas no
-              layout do gabarito) — disponível no painel
-            </span>
+        <div className="pt-4 border-t border-[#E5D9C8] space-y-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#7A6A5A]">
+            <div className="flex flex-wrap items-center gap-2">
+              <Download className="w-4 h-4 text-[#2E7D32]" aria-hidden="true" />
+              <span>
+                Exportação Cliente × SKU: <strong className="text-[#2C1E12]">XLSX</strong> (4 abas
+                no layout do gabarito)
+              </span>
+              <button
+                type="button"
+                onClick={handleExportar}
+                disabled={!mes || exportando}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#2E7D32]/40 bg-white px-3 py-1.5 text-xs font-semibold text-[#2E7D32] hover:bg-[#2E7D32]/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2E7D32]/60"
+              >
+                {exportando ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                    Exportando…
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                    Exportar XLSX
+                  </>
+                )}
+              </button>
+            </div>
+            <div className="font-mono text-[11px] text-[#7A6A5A]">
+              ID da sessão: {user?.id?.substring(0, 8)}...
+            </div>
           </div>
-          <div className="font-mono text-[11px] text-[#7A6A5A]">
-            ID da sessão: {user?.id?.substring(0, 8)}...
-          </div>
+          {erroExport && (
+            <p role="alert" className="text-xs text-[#C44133]">
+              {erroExport}
+            </p>
+          )}
         </div>
       </main>
 
