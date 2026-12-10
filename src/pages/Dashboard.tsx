@@ -305,6 +305,20 @@ export default function Dashboard() {
           </button>
 
           <button
+            type="button"
+            onClick={() => navigate('/metas-ka')}
+            className="text-left p-5 rounded-xl bg-white border border-[#E5D9C8] hover:border-[#D99A2B]/50 hover:shadow-sm transition-all"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="space-y-1">
+                <p className="font-serif text-base font-bold text-[#2C1E12]">Metas K.A</p>
+                <p className="text-xs text-[#7A6A5A]">Consulte as metas por rede e estado.</p>
+              </div>
+              <Target className="w-5 h-5 text-[#D99A2B]" aria-hidden="true" />
+            </div>
+          </button>
+
+          <button
             onClick={() => navigate('/parametros')}
             className="text-left p-5 rounded-xl bg-white border border-[#E5D9C8] hover:border-[#D99A2B]/50 hover:shadow-sm transition-all group"
           >

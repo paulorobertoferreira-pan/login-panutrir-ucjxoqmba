@@ -18,6 +18,7 @@ const Parametros = lazy(() => import('./pages/Parametros'))
 const ImportarDados = lazy(() => import('./pages/ImportarDados'))
 const RedistribuirMetas = lazy(() => import('./pages/RedistribuirMetas'))
 const PermissionTest = lazy(() => import('./pages/PermissionTest'))
+const MetasKA = lazy(() => import('./pages/MetasKA'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
 // ONLY IMPORT AND RENDER WORKING PAGES, NEVER ADD PLACEHOLDER COMPONENTS OR PAGES IN THIS FILE
@@ -50,6 +51,7 @@ const App = () => (
               <Route path="/importar" element={<ImportarDados />} />
               <Route path="/redistribuir" element={<RedistribuirMetas />} />
               <Route path="/permission-test" element={<PermissionTest />} />
+              <Route path="/metas-ka" element={<MetasKA />} />
               {/* ADD ALL CUSTOM ROUTES MUST BE ADDED HERE */}
             </Route>
             <Route path="*" element={<NotFound />} />
