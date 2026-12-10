@@ -13,6 +13,7 @@ import {
 import { useAuth } from '@/hooks/use-auth'
 import { supabase } from '@/lib/supabase/client'
 import { PanutrirLogo } from '@/components/PanutrirLogo'
+import { exportarMetaPublicada } from '@/lib/exportar-meta'
 
 interface ResumoCiclo {
   meta_original: number | null
@@ -51,6 +52,21 @@ export default function Dashboard() {
   const [controles, setControles] = useState<ControleResumo[]>([])
   const [carregando, setCarregando] = useState(true)
   const [mes, setMes] = useState<string | null>(null)
+  const [exportando, setExportando] = useState(false)
+  const [erroExport, setErroExport] = useState<string | null>(null)
+
+  const handleExportar = async () => {
+    if (!mes) return
+    setExportando(true)
+    setErroExport(null)
+    try {
+      await exportarMetaPublicada(mes)
+    } catch (e) {
+      setErroExport(e instanceof Error ? e.message : 'Não foi possível exportar a meta.')
+    } finally {
+      setExportando(false)
+    }
+  }
 
   useEffect(() => {
     if (!loading && !user && !session) {
@@ -175,6 +191,21 @@ export default function Dashboard() {
             Resumo do ciclo de metas publicado mais recente — acesse o painel de controles, a
             consulta drill-down ou os parâmetros.
           </p>
+          <div className="pt-2 flex flex-col sm:flex-row sm:items-center gap-2">
+            <button
+              onClick={handleExportar}
+              disabled={!mes || exportando}
+              className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-lg bg-[#2C1E12] text-white text-sm font-semibold hover:bg-[#3E2C1A] disabled:opacity-50"
+            >
+              {exportando ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
+              {exportando ? 'Exportando...' : 'Exportar meta'}
+            </button>
+            {erroExport && <p className="text-xs text-[#B23B3B]">{erroExport}</p>}
+          </div>
         </div>
 
         {carregando ? (
