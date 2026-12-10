@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, Download, FileSpreadsheet, Loader2, Upload, CheckCircle2 } from 'lucide-react'
+import {
+  AlertTriangle,
+  Download,
+  FileSpreadsheet,
+  Loader2,
+  Upload,
+  CheckCircle2,
+} from 'lucide-react'
 import * as XLSX from 'xlsx'
 import { supabase } from '@/lib/supabase/client'
 
@@ -127,7 +134,11 @@ export function EstruturaComercial({ onAplicado }: { onAplicado?: () => void }) 
       const [cab, ...dados] = rows as unknown[][]
       const idx: Record<string, number> = {}
       ;(cab ?? []).forEach((h, i) => {
-        idx[String(h ?? '').trim().toLowerCase()] = i
+        idx[
+          String(h ?? '')
+            .trim()
+            .toLowerCase()
+        ] = i
       })
       const faltando = COLUNAS.filter((c) => !(c in idx))
       if (faltando.length) throw new Error(`colunas ausentes na lista: ${faltando.join(', ')}`)
@@ -191,7 +202,9 @@ export function EstruturaComercial({ onAplicado }: { onAplicado?: () => void }) 
         p_hash: arquivo.hash,
         p_motivo: motivo.trim(),
       })
-      setResultado(`${num(r.aplicadas)} clientes atualizados. Vigência nova a partir de ${ciclo}-01.`)
+      setResultado(
+        `${num(r.aplicadas)} clientes atualizados. Vigência nova a partir de ${ciclo}-01.`,
+      )
       setPrevia(null)
       setArquivo(null)
       onAplicado?.()
@@ -351,7 +364,9 @@ export function EstruturaComercial({ onAplicado }: { onAplicado?: () => void }) 
             </label>
             <button
               onClick={() => void aplicar()}
-              disabled={aplicando || previa.mudou === 0 || previa.fora_cadastro > 0 || !motivo.trim()}
+              disabled={
+                aplicando || previa.mudou === 0 || previa.fora_cadastro > 0 || !motivo.trim()
+              }
               className="inline-flex items-center justify-center gap-2 px-4 h-9 rounded-lg bg-[#2C1E12] text-white text-sm font-semibold hover:bg-[#3E2C1A] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {aplicando && <Loader2 className="w-4 h-4 animate-spin" />}
