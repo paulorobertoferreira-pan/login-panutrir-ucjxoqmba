@@ -8,6 +8,7 @@ interface Linha {
   rede: string
   uf: string
   kas: string[]
+  ka_codigo?: string
   original: number | null
   gap: number | null
   final: number | null
@@ -22,9 +23,8 @@ const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL
 const brl = (v: number) => moeda.format(v)
 const categorias = [
   ['atribuida', 'Atribuída a K.A.'],
-  ['compartilhada', 'Carteiras compartilhadas'],
-  ['sem_rede_uf', 'Sem rede ou UF na fonte'],
-  ['fora_carteira', 'Rede e UF fora da planilha'],
+  ['sem_ka', 'Sem K.A. informado'],
+  ['sem_correspondencia', 'Sem correspondência de código'],
 ]
 
 export default function MetasKA() {
@@ -164,7 +164,7 @@ export default function MetasKA() {
             <div className="overflow-x-auto rounded-xl border border-[#E5D9C8] bg-white">
               <table className="w-full whitespace-nowrap text-left text-sm">
                 <caption className="px-4 py-3 text-left">
-                  {visiveis.length} combinações de rede e estado
+                  {visiveis.length} combinações de K.A., rede e estado
                 </caption>
                 <thead className="bg-[#F5EADC]">
                   <tr>
@@ -179,7 +179,7 @@ export default function MetasKA() {
                 </thead>
                 <tbody className="divide-y divide-[#EFE5D9]">
                   {visiveis.map((l) => (
-                    <tr key={`${l.uf}|${l.rede}`}>
+                    <tr key={JSON.stringify([l.ka_codigo ?? l.kas.join('/'), l.uf, l.rede])}>
                       <td className="px-4 py-3 font-medium">{l.kas.join(' / ')}</td>
                       <td className="px-4 py-3">{l.uf}</td>
                       <td className="px-4 py-3">{l.rede}</td>
@@ -211,8 +211,8 @@ export default function MetasKA() {
               </table>
             </div>
             <p className="text-sm text-[#5E4935]">
-              A atribuição cruza rede e UF da fonte histórica com a carteira da planilha. Valores
-              sem vínculo único não entram nos totais por K.A.
+              O K.A. vem do cadastro SAP por loja. Cada responsável recebe a soma das metas das suas
+              lojas por rede e estado, sem rateio. Metas sem vínculo ficam na cobertura do ciclo.
             </p>
           </>
         )}
