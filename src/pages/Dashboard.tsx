@@ -191,7 +191,7 @@ export default function Dashboard() {
           </h2>
           <p className="font-sans text-sm text-[#7A6A5A]">
             Resumo do ciclo de metas publicado mais recente — acesse o painel de controles, a
-            consulta drill-down ou os parâmetros.
+            consulta drill-down, as metas K.A ou os parâmetros.
           </p>
         </div>
 
